@@ -1,0 +1,138 @@
+using Microsoft.EntityFrameworkCore;
+using OhridPulse.Api.Data.Entities;
+
+namespace OhridPulse.Api.Data;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
+    public DbSet<Report> Reports => Set<Report>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<BusRoute>(entity =>
+        {
+            entity.ToTable("bus_routes", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_bus_routes_season",
+                    "season IN ('Winter', 'Summer', 'All')");
+            });
+
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                .HasColumnName("id")
+                .UseIdentityByDefaultColumn();
+
+            entity.Property(e => e.Origin)
+                .HasColumnName("origin")
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(e => e.Destination)
+                .HasColumnName("destination")
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(e => e.Operator)
+                .HasColumnName("operator")
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Season)
+                .HasColumnName("season")
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(e => e.DepartureTimes)
+                .HasColumnName("departure_times")
+                .HasColumnType("text[]")
+                .IsRequired();
+
+            entity.HasIndex(e => e.Season)
+                .HasDatabaseName("idx_bus_routes_season");
+        });
+
+        modelBuilder.Entity<Report>(entity =>
+        {
+            entity.ToTable("reports", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_reports_report_type",
+                    "report_type IN ('Issue', 'Outage', 'BusDelay')");
+                table.HasCheckConstraint(
+                    "ck_reports_status",
+                    "status IN ('Open', 'InProgress', 'Resolved')");
+            });
+
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                .HasColumnName("id")
+                .UseIdentityByDefaultColumn();
+
+            entity.Property(e => e.ReportType)
+                .HasColumnName("report_type")
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(e => e.Category)
+                .HasColumnName("category")
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(e => e.Title)
+                .HasColumnName("title")
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.Property(e => e.Description)
+                .HasColumnName("description")
+                .HasColumnType("text");
+
+            entity.Property(e => e.Lat)
+                .HasColumnName("lat")
+                .HasColumnType("double precision");
+
+            entity.Property(e => e.Lng)
+                .HasColumnName("lng")
+                .HasColumnType("double precision");
+
+            entity.Property(e => e.RouteId)
+                .HasColumnName("route_id");
+
+            entity.Property(e => e.PhotoUrl)
+                .HasColumnName("photo_url")
+                .HasColumnType("text");
+
+            entity.Property(e => e.Status)
+                .HasColumnName("status")
+                .HasMaxLength(20)
+                .HasDefaultValue("Open")
+                .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamptz")
+                .HasDefaultValueSql("NOW()")
+                .IsRequired();
+
+            entity.HasOne(e => e.Route)
+                .WithMany(r => r.Reports)
+                .HasForeignKey(e => e.RouteId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasIndex(e => new { e.ReportType, e.Status })
+                .HasDatabaseName("idx_reports_type_status");
+
+            entity.HasIndex(e => e.CreatedAt)
+                .IsDescending()
+                .HasDatabaseName("idx_reports_created_at");
+
+            entity.HasIndex(e => e.RouteId)
+                .HasDatabaseName("idx_reports_route_id");
+        });
+    }
+}

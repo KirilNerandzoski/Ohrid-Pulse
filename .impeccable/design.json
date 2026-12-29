@@ -1,0 +1,727 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T22:50:00Z",
+  "title": "Design System: Ohrid Pulse",
+  "extensions": {
+    "colorMeta": {
+      "velvet-abyss": {
+        "role": "primary",
+        "displayName": "Velvet Abyss",
+        "canonical": "#0B1723",
+        "tonalRamp": [
+          "#060D14",
+          "#0B1723",
+          "#132638",
+          "#213B54",
+          "#3C5C7A",
+          "#7390AC",
+          "#B7C9DA",
+          "#EEF3F8"
+        ]
+      },
+      "midnight-velvet": {
+        "role": "primary",
+        "displayName": "Midnight Velvet",
+        "canonical": "#122334",
+        "tonalRamp": [
+          "#08111A",
+          "#122334",
+          "#1A3147",
+          "#24415C",
+          "#416282",
+          "#7A97B3",
+          "#B8C7D6",
+          "#EFF3F7"
+        ]
+      },
+      "velvet-hover": {
+        "role": "primary",
+        "displayName": "Velvet Hover",
+        "canonical": "#1A3147",
+        "tonalRamp": [
+          "#09131D",
+          "#122334",
+          "#1A3147",
+          "#294866",
+          "#486B8C",
+          "#809EB9",
+          "#BDCEE0",
+          "#F0F4F8"
+        ]
+      },
+      "brass-luster": {
+        "role": "primary",
+        "displayName": "Brass Luster",
+        "canonical": "#E2C686",
+        "tonalRamp": [
+          "#2E240E",
+          "#4F3E18",
+          "#755C24",
+          "#9E7D34",
+          "#C5A257",
+          "#D4B26A",
+          "#E2C686",
+          "#F9F3E4"
+        ]
+      },
+      "champagne-brass": {
+        "role": "primary",
+        "displayName": "Champagne Brass",
+        "canonical": "#D4B26A",
+        "tonalRamp": [
+          "#2C220D",
+          "#4C3B17",
+          "#705722",
+          "#9A7831",
+          "#B99548",
+          "#D4B26A",
+          "#E8D2A1",
+          "#FAF4E6"
+        ]
+      },
+      "brass-mid": {
+        "role": "primary",
+        "displayName": "Brass Mid",
+        "canonical": "#C5A257",
+        "tonalRamp": [
+          "#2B200B",
+          "#4A3815",
+          "#6E5320",
+          "#96732D",
+          "#C5A257",
+          "#D8BC7E",
+          "#EBDCBA",
+          "#FAF5EA"
+        ]
+      },
+      "burnished-brass": {
+        "role": "primary",
+        "displayName": "Burnished Brass",
+        "canonical": "#A8843E",
+        "tonalRamp": [
+          "#2A1E0A",
+          "#493513",
+          "#654C1D",
+          "#7D6027",
+          "#A8843E",
+          "#C9AB6B",
+          "#E4D2A7",
+          "#F9F4E8"
+        ]
+      },
+      "antique-brass": {
+        "role": "primary",
+        "displayName": "Antique Brass",
+        "canonical": "#7D6027",
+        "tonalRamp": [
+          "#251A08",
+          "#412F10",
+          "#654C1D",
+          "#7D6027",
+          "#A4823E",
+          "#C7AA6D",
+          "#E3D2AC",
+          "#F8F3E8"
+        ]
+      },
+      "deep-brass": {
+        "role": "primary",
+        "displayName": "Deep Brass",
+        "canonical": "#654C1D",
+        "tonalRamp": [
+          "#221807",
+          "#3B2B0E",
+          "#523D16",
+          "#654C1D",
+          "#917134",
+          "#BBA069",
+          "#DECDA9",
+          "#F7F2E7"
+        ]
+      },
+      "garnet-tint": {
+        "role": "secondary",
+        "displayName": "Garnet Tint",
+        "canonical": "#FDF6F5",
+        "tonalRamp": [
+          "#381715",
+          "#5C2623",
+          "#853A36",
+          "#AE5954",
+          "#CF8782",
+          "#E6B6B3",
+          "#F5DCDA",
+          "#FDF6F5"
+        ]
+      },
+      "garnet-border": {
+        "role": "secondary",
+        "displayName": "Garnet Border",
+        "canonical": "#E8C5C2",
+        "tonalRamp": [
+          "#381513",
+          "#5D2421",
+          "#863833",
+          "#B05751",
+          "#CF847F",
+          "#E8C5C2",
+          "#F5E2E0",
+          "#FDF6F5"
+        ]
+      },
+      "garnet-ink": {
+        "role": "secondary",
+        "displayName": "Garnet Ink",
+        "canonical": "#9E2A2B",
+        "tonalRamp": [
+          "#3B0D0E",
+          "#611617",
+          "#7F1D1D",
+          "#9E2A2B",
+          "#C55253",
+          "#DF8C8C",
+          "#E8C5C2",
+          "#FDF6F5"
+        ]
+      },
+      "garnet-deep": {
+        "role": "secondary",
+        "displayName": "Garnet Deep",
+        "canonical": "#7F1D1D",
+        "tonalRamp": [
+          "#340A0A",
+          "#571212",
+          "#7F1D1D",
+          "#A33232",
+          "#C65E5E",
+          "#DF9797",
+          "#F0CCCC",
+          "#FCF3F3"
+        ]
+      },
+      "ochre-ink": {
+        "role": "secondary",
+        "displayName": "Ochre Ink",
+        "canonical": "#9A4310",
+        "tonalRamp": [
+          "#361604",
+          "#5A2607",
+          "#7B340B",
+          "#9A4310",
+          "#C06834",
+          "#DCA07A",
+          "#EBD2B4",
+          "#FCF6EE"
+        ]
+      },
+      "cobalt-tint": {
+        "role": "secondary",
+        "displayName": "Cobalt Tint",
+        "canonical": "#EFF3FA",
+        "tonalRamp": [
+          "#162138",
+          "#24365C",
+          "#365086",
+          "#5270AE",
+          "#7F9AD0",
+          "#B2C4E6",
+          "#D6E0F4",
+          "#EFF3FA"
+        ]
+      },
+      "cobalt-ink": {
+        "role": "secondary",
+        "displayName": "Cobalt Ink",
+        "canonical": "#1E468A",
+        "tonalRamp": [
+          "#0B1C3A",
+          "#122B59",
+          "#16356B",
+          "#1E468A",
+          "#436BB0",
+          "#82A1D4",
+          "#C5D4EE",
+          "#EFF3FA"
+        ]
+      },
+      "cobalt-deep": {
+        "role": "secondary",
+        "displayName": "Cobalt Deep",
+        "canonical": "#16356B",
+        "tonalRamp": [
+          "#091730",
+          "#10264F",
+          "#16356B",
+          "#284F91",
+          "#4F75B5",
+          "#8CA7D6",
+          "#C9D7EF",
+          "#F0F4FA"
+        ]
+      },
+      "pine-tint": {
+        "role": "secondary",
+        "displayName": "Pine Tint",
+        "canonical": "#EEF7F2",
+        "tonalRamp": [
+          "#112C20",
+          "#1C4935",
+          "#2A6B4E",
+          "#43906E",
+          "#73B697",
+          "#A8D6C0",
+          "#D2ECE0",
+          "#EEF7F2"
+        ]
+      },
+      "pine-border": {
+        "role": "secondary",
+        "displayName": "Pine Border",
+        "canonical": "#BBDCC9",
+        "tonalRamp": [
+          "#102B1E",
+          "#1A4732",
+          "#27684A",
+          "#3E8E69",
+          "#6EB493",
+          "#97CCA8",
+          "#BBDCC9",
+          "#EEF7F2"
+        ]
+      },
+      "pine-ink": {
+        "role": "secondary",
+        "displayName": "Pine Ink",
+        "canonical": "#0E6245",
+        "tonalRamp": [
+          "#05271B",
+          "#09402D",
+          "#0C543B",
+          "#0E6245",
+          "#2D8C6B",
+          "#70B89E",
+          "#BBDCC9",
+          "#EEF7F2"
+        ]
+      },
+      "pure-white": {
+        "role": "neutral",
+        "displayName": "Pure White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#696969",
+          "#8F8F8F",
+          "#B5B5B5",
+          "#D9D9D9",
+          "#F2F2F2",
+          "#FFFFFF"
+        ]
+      },
+      "pearl-veil": {
+        "role": "neutral",
+        "displayName": "Pearl Veil",
+        "canonical": "#FBF9F5",
+        "tonalRamp": [
+          "#2E2B24",
+          "#4D483E",
+          "#706A5C",
+          "#968F7E",
+          "#BBB4A4",
+          "#DDD8CC",
+          "#F2EFE8",
+          "#FBF9F5"
+        ]
+      },
+      "pearl-ivory": {
+        "role": "neutral",
+        "displayName": "Pearl Ivory",
+        "canonical": "#F8F6F1",
+        "tonalRamp": [
+          "#2C2923",
+          "#4B463C",
+          "#6D6759",
+          "#938C7C",
+          "#B8B0A0",
+          "#DDD6C8",
+          "#ECE7DC",
+          "#F8F6F1"
+        ]
+      },
+      "pearl-wash": {
+        "role": "neutral",
+        "displayName": "Pearl Wash",
+        "canonical": "#ECE7DC",
+        "tonalRamp": [
+          "#2B2720",
+          "#494337",
+          "#6A6252",
+          "#8F8673",
+          "#B3AA98",
+          "#D2CAB9",
+          "#ECE7DC",
+          "#F8F6F1"
+        ]
+      },
+      "parchment-hairline": {
+        "role": "neutral",
+        "displayName": "Parchment Hairline",
+        "canonical": "#DDD6C8",
+        "tonalRamp": [
+          "#29261E",
+          "#464034",
+          "#675F4E",
+          "#8B826F",
+          "#B0A793",
+          "#C9C1B0",
+          "#DDD6C8",
+          "#F6F3ED"
+        ]
+      },
+      "stone-rule": {
+        "role": "neutral",
+        "displayName": "Stone Rule",
+        "canonical": "#C6BDAC",
+        "tonalRamp": [
+          "#27241D",
+          "#433D32",
+          "#625B4B",
+          "#847C6A",
+          "#A79E8B",
+          "#C6BDAC",
+          "#E3DDD1",
+          "#F6F4EF"
+        ]
+      },
+      "slate-ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#344250",
+        "tonalRamp": [
+          "#12181E",
+          "#202A34",
+          "#344250",
+          "#4D5E6E",
+          "#718293",
+          "#9FAEB9",
+          "#CDD6DD",
+          "#F0F3F6"
+        ]
+      },
+      "graphite-ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "#4C5864",
+        "tonalRamp": [
+          "#161A1E",
+          "#282F36",
+          "#3B454F",
+          "#4C5864",
+          "#717E8B",
+          "#9FA9B4",
+          "#CFD5DB",
+          "#F1F3F5"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#5A6570",
+        "tonalRamp": [
+          "#181C20",
+          "#2B3137",
+          "#424A53",
+          "#5A6570",
+          "#7E8994",
+          "#A9B2BB",
+          "#D4D9DE",
+          "#F2F4F6"
+        ]
+      },
+      "velvet-mist": {
+        "role": "neutral",
+        "displayName": "Velvet Mist",
+        "canonical": "#B8C7D6",
+        "tonalRamp": [
+          "#18212A",
+          "#293746",
+          "#3E5268",
+          "#5A748F",
+          "#7E98B3",
+          "#A0B4C8",
+          "#B8C7D6",
+          "#EFF3F7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Editorial Spectral display headings on Right Now and Bus Schedules."
+      },
+      "departure-time": {
+        "displayName": "Departure Time",
+        "purpose": "Oversized tabular Spectral serif focal numerals for upcoming bus departures."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Ohrid Pulse editorial serif brand signature in Midnight Velvet chrome."
+      },
+      "corridor-heading": {
+        "displayName": "Corridor & Bulletin Heading",
+        "purpose": "Transit corridor route headings, active Outage Bulletin headlines, and modal titles."
+      },
+      "register-title": {
+        "displayName": "Register & Popup Title",
+        "purpose": "Neighborhood register report titles, map popup titles, and drawer headlines."
+      },
+      "clock-display": {
+        "displayName": "Clock Display",
+        "purpose": "Live Europe/Skopje digital clock in the desktop sidebar rail footer."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page subtitles, input values, Civic Info modal prose, and empty-state copy."
+      },
+      "body-compact": {
+        "displayName": "Compact Body",
+        "purpose": "Report descriptions, outage bulletin details, and bus operator captions."
+      },
+      "ui-label": {
+        "displayName": "UI Label",
+        "purpose": "Buttons, filter chips, segmented switches, status selects, and action links."
+      },
+      "section-label": {
+        "displayName": "Section & Badge Label",
+        "purpose": "Uppercase tracked Antique Brass section headers, form field labels, timetable periods, and borderless category/status badges."
+      },
+      "mono-data": {
+        "displayName": "Mono Data",
+        "purpose": "Tabular countdown badges, expanded timetable pills, counters, relative timestamps, and GPS coordinates."
+      }
+    },
+    "shadows": [
+      {
+        "name": "loading-pill",
+        "value": "0 1px 2px rgba(18, 35, 52, 0.06)",
+        "purpose": "Soft elevation on the centered map loading indicator."
+      },
+      {
+        "name": "map-control",
+        "value": "0 3px 10px rgba(18, 35, 52, 0.1)",
+        "purpose": "Crisp lift on the Pearl Veil Leaflet zoom control box."
+      },
+      {
+        "name": "pin-lift",
+        "value": "drop-shadow(0 3px 5px rgba(18, 35, 52, 0.34))",
+        "purpose": "Grounding halo behind magnitude-ranked geometric SVG map markers."
+      },
+      {
+        "name": "floating-cta",
+        "value": "0 8px 24px -4px rgba(18, 35, 52, 0.5)",
+        "purpose": "Midnight Velvet elevation under the floating + Report map CTA."
+      },
+      {
+        "name": "map-popup",
+        "value": "0 16px 36px -8px rgba(18, 35, 52, 0.24), 0 2px 6px rgba(18, 35, 52, 0.1)",
+        "purpose": "Elevated Pearl Veil Leaflet popup card over sepia-warmed map tiles."
+      },
+      {
+        "name": "toast-drawer",
+        "value": "0 20px 25px -5px rgba(18, 35, 52, 0.18), 0 8px 10px -6px rgba(18, 35, 52, 0.1)",
+        "purpose": "Elevation for the Midnight Velvet confirmation toast and mobile slide-over map drawer."
+      },
+      {
+        "name": "modal-scrim",
+        "value": "0 25px 50px -12px rgba(18, 35, 52, 0.32)",
+        "purpose": "Modal dialog lift above rgba(11, 23, 35, 0.6) Velvet Abyss backdrop scrim."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Global deceleration curve for buttons, links, inputs, and selects."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Color, border, and hover transitions on interactive controls."
+      },
+      {
+        "name": "duration-base",
+        "value": "220ms",
+        "purpose": "Sheet, disclosure, and modal state transitions."
+      },
+      {
+        "name": "map-fly",
+        "value": "650ms",
+        "purpose": "Leaflet flyTo pan/zoom when jumping from a report row to its map pin."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Global collapse of animations, transitions, and smooth scroll under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Brass Rail CTA",
+      "kind": "button",
+      "refersTo": "button-rail-cta",
+      "description": "Primary Champagne Brass action inside the Midnight Velvet desktop sidebar rail.",
+      "html": "<div class=\"ds-rail-stage\"><button type=\"button\" class=\"ds-btn-rail\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><span>File a Report</span></button></div>",
+      "css": ".ds-rail-stage { display: inline-block; padding: 12px; border-radius: 6px; background: #122334; } .ds-btn-rail { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; min-width: 220px; padding: 0 16px; border: none; border-radius: 4px; background: #D4B26A; color: #122334; font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-rail:hover { background: #E2C686; } .ds-btn-rail:active { background: #C5A257; } .ds-btn-rail:focus-visible { outline: 2px solid #A8843E; outline-offset: 2px; } .ds-btn-rail .ds-icon { width: 16px; height: 16px; }"
+    },
+    {
+      "name": "Velvet Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary Midnight Velvet button for mobile reporting, map floating CTA, and modal submissions on Pearl Ivory.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><span>File a Report</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid #122334; border-radius: 4px; background: #122334; color: #F8F6F1; font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: #1A3147; border-color: #1A3147; } .ds-btn-primary:active { background: #0B1723; } .ds-btn-primary:focus-visible { outline: 2px solid #A8843E; outline-offset: 2px; } .ds-btn-primary .ds-icon { width: 16px; height: 16px; color: #D4B26A; }"
+    },
+    {
+      "name": "Pearl Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Pure White hairline button bordered in Stone Rule for expanding schedules, reporting delays, locating pins, and canceling dialogs.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg><span>Show all 14 times</span></button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid #C6BDAC; border-radius: 4px; background: #FFFFFF; color: #122334; font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-secondary:hover { background: rgba(236, 231, 220, 0.7); } .ds-btn-secondary:active { background: #ECE7DC; } .ds-btn-secondary:focus-visible { outline: 2px solid #A8843E; outline-offset: 2px; } .ds-btn-secondary .ds-icon { width: 16px; height: 16px; color: #7D6027; }"
+    },
+    {
+      "name": "Borderless Shape-Coded Badges",
+      "kind": "chip",
+      "refersTo": "badge-category",
+      "description": "Unboxed editorial report metadata pairing geometric pin shapes and localized uppercase ink with status dots.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-outage\"><span class=\"ds-glyph-diamond\" aria-hidden=\"true\"></span>Water</span><span class=\"ds-badge ds-badge-issue\"><span class=\"ds-glyph-circle\" aria-hidden=\"true\"></span>Streetlight</span><span class=\"ds-badge ds-badge-delay\"><span class=\"ds-glyph-square\" aria-hidden=\"true\"></span>Late bus</span><span class=\"ds-status ds-status-progress\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span>In Progress</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-family: 'Manrope', system-ui, sans-serif; } .ds-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1.33; } .ds-badge-outage { color: #9E2A2B; } .ds-badge-issue { color: #9A4310; } .ds-badge-delay { color: #1E468A; } .ds-glyph-diamond { width: 8px; height: 8px; background: #9E2A2B; transform: rotate(45deg); } .ds-glyph-circle { width: 8px; height: 8px; border-radius: 9999px; background: #9A4310; } .ds-glyph-square { width: 8px; height: 8px; border-radius: 2px; background: #1E468A; } .ds-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: #654C1D; } .ds-status-dot { width: 6px; height: 6px; border-radius: 9999px; background: #A8843E; }"
+    },
+    {
+      "name": "Map Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Category filter controls with geometric shape keys and JetBrains Mono counters flipping to Midnight Velvet when selected.",
+      "html": "<div class=\"ds-filter-row\"><button type=\"button\" class=\"ds-chip ds-chip-active\" aria-pressed=\"true\"><span>All</span><span class=\"ds-chip-count\">12</span></button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\"><span class=\"ds-dot-diamond\" aria-hidden=\"true\"></span><span>Outages</span><span class=\"ds-chip-count\">2</span></button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\"><span class=\"ds-dot-circle\" aria-hidden=\"true\"></span><span>Issues</span><span class=\"ds-chip-count\">7</span></button></div>",
+      "css": ".ds-filter-row { display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Manrope', system-ui, sans-serif; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 4px; border: 1px solid #C6BDAC; background: #FFFFFF; color: #122334; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-chip:hover { background: rgba(236, 231, 220, 0.7); } .ds-chip:focus-visible { outline: 2px solid #A8843E; outline-offset: 2px; } .ds-chip-active { background: #122334; border-color: #122334; color: #FFFFFF; } .ds-chip-active:hover { background: #1A3147; } .ds-chip-count { padding: 2px 6px; border-radius: 4px; background: #ECE7DC; color: #344250; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1; } .ds-chip-active .ds-chip-count { background: rgba(255, 255, 255, 0.15); color: #E2C686; } .ds-dot-diamond { width: 8px; height: 8px; background: #9E2A2B; transform: rotate(45deg); } .ds-dot-circle { width: 8px; height: 8px; border-radius: 9999px; background: #9A4310; }"
+    },
+    {
+      "name": "Pearl Search & Form Input",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "Pure White input framed in Stone Rule with Midnight Velvet focus border and Burnished Brass focus outline.",
+      "html": "<div class=\"ds-input-wrap\"><svg class=\"ds-search-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" class=\"ds-input\" placeholder=\"Filter by destination (Struga, Skopje, Pestani...)\" aria-label=\"Filter routes\"/></div>",
+      "css": ".ds-input-wrap { position: relative; max-width: 380px; } .ds-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #5A6570; pointer-events: none; } .ds-input { width: 100%; min-height: 44px; padding: 0 14px 0 40px; border: 1px solid #C6BDAC; border-radius: 4px; background: #FFFFFF; color: #122334; caret-color: #122334; font-family: 'Manrope', system-ui, sans-serif; font-size: 14px; box-sizing: border-box; transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-input::placeholder { color: #5A6570; } .ds-input:hover { border-color: #4C5864; } .ds-input:focus { outline: none; border-color: #122334; } .ds-input:focus-visible { outline: 2px solid #A8843E; outline-offset: 2px; }"
+    },
+    {
+      "name": "Season Segmented Switcher",
+      "kind": "nav",
+      "refersTo": "segmented-track",
+      "description": "Pearl Wash seasonal timetable toggle that fills the active season in Midnight Velvet with white (Winter) or Brass Luster (Summer) ink.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Bus schedule season\"><button type=\"button\" class=\"ds-seg-btn ds-seg-winter\" aria-pressed=\"true\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12h20M12 2v20m-5-17 5 5 5-5M7 21l5-5 5 5M3 7l5 5-5 5M21 7l-5 5 5 5\"/></svg><span>Winter</span></button><button type=\"button\" class=\"ds-seg-btn\" aria-pressed=\"false\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></svg><span>Summer</span></button></div>",
+      "css": ".ds-seg { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 2px; border: 1px solid #C6BDAC; border-radius: 4px; background: rgba(236, 231, 220, 0.7); font-family: 'Manrope', system-ui, sans-serif; } .ds-seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 16px; border: none; border-radius: 4px; background: transparent; color: #344250; font-size: 12px; font-weight: 600; cursor: pointer; transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-seg-btn:hover { color: #122334; } .ds-seg-btn:focus-visible { outline: 2px solid #A8843E; outline-offset: 2px; } .ds-seg-winter { background: #122334; color: #FFFFFF; } .ds-seg-btn .ds-icon { width: 14px; height: 14px; }"
+    },
+    {
+      "name": "Unboxed Hairline Departure Row",
+      "kind": "card",
+      "refersTo": "departure-row",
+      "description": "Signature cardless Pearl Ivory departure row with oversized tabular Spectral time, Brass route arrow, and mono countdown chip.",
+      "html": "<div class=\"ds-sheet\"><button type=\"button\" class=\"ds-dep-row\"><span class=\"ds-dep-time\">14:30</span><span class=\"ds-dep-mid\"><span class=\"ds-dep-route\">Ohrid <svg class=\"ds-arrow\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 5l7 7-7 7\"/></svg> Struga</span><span class=\"ds-dep-op\">Galeb Ohrid</span><span class=\"ds-dep-delay\"><span class=\"ds-delay-dot\" aria-hidden=\"true\"></span>15 min late at Bus Station</span></span><span class=\"ds-countdown\">in 12 min</span></button></div>",
+      "css": ".ds-sheet { max-width: 520px; border-top: 1px solid #DDD6C8; border-bottom: 1px solid #DDD6C8; background: #F8F6F1; font-family: 'Manrope', system-ui, sans-serif; } .ds-dep-row { display: grid; grid-template-columns: 118px 1fr auto; align-items: baseline; gap: 16px; width: 100%; padding: 16px 8px; border: none; background: transparent; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-dep-row:hover { background: rgba(236, 231, 220, 0.45); } .ds-dep-row:focus-visible { outline: 2px solid #A8843E; outline-offset: -2px; } .ds-dep-time { font-family: 'Spectral', Georgia, serif; font-size: 38px; font-weight: 400; line-height: 1; color: #122334; font-variant-numeric: tabular-nums; } .ds-dep-mid { display: flex; flex-direction: column; min-width: 0; } .ds-dep-route { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 600; color: #122334; } .ds-dep-row:hover .ds-dep-route { color: #654C1D; } .ds-arrow { width: 14px; height: 14px; color: #A8843E; } .ds-dep-op { margin-top: 2px; font-size: 12px; color: #4C5864; } .ds-dep-delay { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; color: #9E2A2B; } .ds-delay-dot { width: 6px; height: 6px; border-radius: 9999px; background: #9E2A2B; } .ds-countdown { padding: 4px 10px; border-radius: 4px; background: #EEF7F2; color: #0E6245; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Midnight Velvet Sidebar Rail",
+      "kind": "nav",
+      "refersTo": "sidebar-rail",
+      "description": "Persistent 268px desktop navigation rail in Midnight Velvet with Burnished Brass edge, Spectral wordmark, active brass indicator, and live clock.",
+      "html": "<aside class=\"ds-rail\" aria-label=\"Primary navigation\"><div><div class=\"ds-wordmark\">Ohrid Pulse</div><div class=\"ds-subtitle\">Transit &amp; City Reports</div><nav class=\"ds-nav\"><button type=\"button\" class=\"ds-nav-item ds-nav-active\" aria-current=\"page\"><span class=\"ds-nav-left\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span>Right Now</span></span></button><button type=\"button\" class=\"ds-nav-item\"><span class=\"ds-nav-left\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/></svg><span>Transit</span></span><span class=\"ds-nav-count\">6</span></button><button type=\"button\" class=\"ds-nav-item\"><span class=\"ds-nav-left\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg><span>Map</span></span><span class=\"ds-nav-count\">5</span></button></nav></div><div class=\"ds-rail-footer\"><div class=\"ds-clock\">14:18 <span class=\"ds-tz\">CET</span></div><div class=\"ds-loc\">Ohrid, MK</div></div></aside>",
+      "css": ".ds-rail { display: flex; flex-direction: column; justify-content: space-between; width: 268px; min-height: 360px; padding: 28px 24px; border-right: 1px solid rgba(168, 132, 62, 0.8); background: #122334; color: #F8F6F1; font-family: 'Manrope', system-ui, sans-serif; box-sizing: border-box; } .ds-wordmark { font-family: 'Spectral', Georgia, serif; font-size: 30px; font-weight: 500; line-height: 1; letter-spacing: -0.015em; color: #FFFFFF; } .ds-subtitle { margin-top: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: #E2C686; } .ds-nav { margin-top: 28px; display: flex; flex-direction: column; gap: 6px; } .ds-nav-item { display: flex; align-items: center; justify-content: space-between; min-height: 46px; width: 100%; padding: 0 14px; border: none; border-left: 2px solid transparent; border-radius: 4px; background: transparent; color: #B8C7D6; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #FFFFFF; } .ds-nav-item:focus-visible { outline: 2px solid #A8843E; outline-offset: -2px; } .ds-nav-active { border-left-color: #D4B26A; background: rgba(255, 255, 255, 0.09); color: #FFFFFF; } .ds-nav-left { display: inline-flex; align-items: center; gap: 10px; } .ds-nav-icon { width: 16px; height: 16px; color: #8FA5BA; } .ds-nav-active .ds-nav-icon { color: #D4B26A; } .ds-nav-count { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-variant-numeric: tabular-nums; color: #8FA5BA; } .ds-rail-footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.15); } .ds-clock { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 22px; font-weight: 500; line-height: 1; color: #FFFFFF; font-variant-numeric: tabular-nums; } .ds-tz { font-size: 12px; font-weight: 600; color: #E2C686; } .ds-loc { margin-top: 6px; font-size: 12px; color: #A5B8CB; }"
+    },
+    {
+      "name": "Midnight Velvet Mobile Dock",
+      "kind": "nav",
+      "refersTo": "bottom-nav",
+      "description": "56px mobile 3-column Midnight Velvet dock edged in Burnished Brass with Champagne Brass top active indicator and Pearl Wash count badge.",
+      "html": "<nav class=\"ds-dock\" aria-label=\"Mobile navigation\"><button type=\"button\" class=\"ds-dock-btn ds-dock-active\" aria-current=\"page\"><svg class=\"ds-dock-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span>Right Now</span></button><button type=\"button\" class=\"ds-dock-btn\"><svg class=\"ds-dock-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/></svg><span>Transit</span></button><button type=\"button\" class=\"ds-dock-btn\"><span class=\"ds-dock-icon-wrap\"><svg class=\"ds-dock-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg><span class=\"ds-dock-badge\">5</span></span><span>Map</span></button></nav>",
+      "css": ".ds-dock { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 390px; padding: 0 4px; border-top: 1px solid rgba(168, 132, 62, 0.7); background: #122334; font-family: 'Manrope', system-ui, sans-serif; } .ds-dock-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; padding: 8px; border: none; background: transparent; color: #A8BACB; font-size: 12px; font-weight: 500; line-height: 1; cursor: pointer; transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-dock-btn:hover { color: #FFFFFF; } .ds-dock-btn:focus-visible { outline: 2px solid #A8843E; outline-offset: -2px; } .ds-dock-active { color: #FFFFFF; } .ds-dock-active::before { content: ''; position: absolute; left: 16px; right: 16px; top: 0; height: 2.5px; background: #D4B26A; } .ds-dock-icon-wrap { position: relative; display: inline-flex; } .ds-dock-icon { width: 20px; height: 20px; color: #8FA5BA; } .ds-dock-active .ds-dock-icon { color: #D4B26A; } .ds-dock-badge { position: absolute; right: -14px; top: -6px; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 4px; background: #ECE7DC; color: #122334; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Pearl & Velvet",
+    "overview": "Ohrid Pulse is shaped as a quiet European civic concierge inspired by Ohrid's handmade pearl ateliers. Instead of enclosing municipal data inside boxed SaaS cards, the interface pairs a commanding Midnight Velvet navigation rail (`#122334`) edged in Burnished Brass (`#A8843E`) with an unboxed, hairline-ruled Pearl Ivory reading sheet (`#F8F6F1`). Residents land directly in active utility notices, oversized editorial serif departure times, and a parchment-ruled neighborhood register with zero login wall.\n\nEvery surface balances atelier refinement with outdoor Mediterranean daylight legibility on 390px smartphones and calm architectural scanning on 1280px+ desktops. Chrome wears deep lake velvet and warm brass; content sits directly on warm pearl paper divided by 1px Parchment Hairlines (`#DDD6C8`). Civic urgency speaks through Garnet Ink (`#9E2A2B`), Issue Ochre (`#9A4310`), Delay Cobalt (`#1E468A`), and Pine Resolved (`#0E6245`). We reject boxed dashboard card grids, drop-shadowed resting rows, glassmorphic blurs, decorative hero gradients, and eyebrow kickers stacked above page headings.",
+    "keyCharacteristics": [
+      "Persistent `268px` Midnight Velvet desktop sidebar (`#122334`) and matching mobile header/bottom dock edged with 1px Burnished Brass (`#A8843E`) structural rules.",
+      "Unboxed Pearl Ivory workspace (`#F8F6F1`) where departures, timetables, and neighborhood reports are partitioned directly by 1px Parchment Hairlines (`#DDD6C8`) rather than floating card boxes.",
+      "Three-voice bilingual Latin and Macedonian Cyrillic typography: `Spectral` editorial serif for display headings, report titles, and oversized tabular departure numerals; `Manrope` for UI copy and uppercase brass labels; and `JetBrains Mono` for clocks, countdowns, timetable chips, counters, and coordinates.",
+      "Magnitude-ranked geometric map pins (36px Garnet diamond for Outages, 32px Cobalt square for Bus Delays, 30px Ochre circle for Issues) paired with warm sepia-muted OpenStreetMap cartography."
+    ],
+    "rules": [
+      {
+        "name": "The Velvet-Frame, Pearl-Sheet Rule",
+        "body": "Midnight Velvet (`#122334`) with 1px Burnished Brass (`#A8843E`) edging is strictly reserved for persistent navigation chrome, modal headers, active toggle states, and primary dark actions; reading workspaces stay unboxed on Pearl Ivory (`#F8F6F1`) divided by Parchment Hairlines (`#DDD6C8`). Audit test: inspecting the Home and Transit reading sheets shows zero dark cards or white boxed card grids around individual departures or reports.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass-Luminance Split Rule",
+        "body": "Champagne Brass (`#D4B26A`) and Brass Luster (`#E2C686`) are used exclusively on Midnight Velvet (`#122334`) surfaces (CTA fill, active indicators, rail captions, active badges), while Antique Brass (`#7D6027`) and Deep Brass (`#654C1D`) carry all brass typography on Pearl Ivory (`#F8F6F1`) to preserve WCAG AA contrast in daylight.",
+        "section": "colors"
+      },
+      {
+        "name": "The Triple-Redundant Pin Rule",
+        "body": "Report types are always communicated simultaneously through semantic color, geometric shape (36px diamond for Outage, 32px rounded square for Bus Delay, 30px circle for Issue), and localized label across map markers, filter chips, report-type selectors, and borderless category badges.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif-Lead, Mono-Telemetry Rule",
+        "body": "Oversized next-departure times (`34px`–`38px`) are set in tabular `Spectral` serif so the departure sheet reads like an editorial timetable board, while all secondary numeric telemetry—clocks, countdown badges, expanded 24-hour timetable chips, counters, relative timestamps, and GPS coordinates—is strictly set in `JetBrains Mono` with `tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Unboxed Sheet Rule",
+        "body": "Departure rows, neighborhood register items, Transit corridors, and active outage bulletins carry zero `box-shadow`; structural separation on Pearl Ivory comes strictly from 1px `#DDD6C8` hairlines and subtle `#ECE7DC` / `#FDF6F5` tonal surfaces.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do frame the app with Midnight Velvet (`#122334`) navigation chrome edged in Burnished Brass (`#A8843E`) while keeping Home and Transit reading content unboxed on Pearl Ivory (`#F8F6F1`) divided by `1px solid #DDD6C8` hairlines.",
+      "Do set primary display headings, report titles, and oversized next-departure numerals (`34px`–`38px`) in `Spectral` (`tabular-nums` for times), UI controls in `Manrope`, and all clocks, countdowns, timetable chips, counters, timestamps, and coordinates in `JetBrains Mono` (`tabular-nums`).",
+      "Do restrict Champagne Brass (`#D4B26A`) and Brass Luster (`#E2C686`) to Midnight Velvet surfaces, and use Antique Brass (`#7D6027`) or Deep Brass (`#654C1D`) for all brass typography on Pearl Ivory.",
+      "Do pair semantic color with magnitude-ranked geometric shapes (36px Garnet diamond for Outages, 32px Cobalt square for Bus Delays, 30px Ochre circle for Issues) and localized text everywhere report types appear.",
+      "Do keep primary actions, navigation tabs, mobile header controls, modal submit/cancel buttons, and Home/Transit actions at `≥44px` touch height with `2px solid #A8843E` `:focus-visible` outlines and full `prefers-reduced-motion` collapse.",
+      "Do preserve full Latin and Macedonian Cyrillic parity across `Spectral`, `Manrope`, and every bilingual control."
+    ],
+    "donts": [
+      "Don't wrap individual departure rows, neighborhood register entries, or Transit corridors in shadowed or bordered card boxes on Pearl Ivory; keep them unboxed between `1px solid #DDD6C8` hairlines.",
+      "Don't apply drop shadows to resting reading-sheet content; reserve shadows strictly for map overlays, pins, popups, mobile slide-over drawers, toasts, and modals.",
+      "Don't use Champagne Brass (`#D4B26A`) or Brass Luster (`#E2C686`) as text ink on Pearl Ivory (`#F8F6F1`) or Pure White (`#FFFFFF`) surfaces where daylight contrast fails.",
+      "Don't stack decorative eyebrow kickers above display `<h1>` page titles or modal headings, or introduce glassmorphic blurs, neon glows, or gradient hero banners.",
+      "Don't place un-muted saturated map tiles beneath civic markers; keep Leaflet tiles sepia-warmed and desaturated (`sepia(0.14) saturate(0.42)`) so geometric pins lead visually.",
+      "Don't let the interactive map or floating `+ Report` button overlap the mobile `BottomNav` dock or hide modal submit actions below the fold."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "f910455fa9ef3d2f1bdb57097588fbd09771f032ab99b32dc6a6d4f444aafb8e"
+  }
+}

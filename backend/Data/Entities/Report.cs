@@ -1,0 +1,18 @@
+namespace OhridPulse.Api.Data.Entities;
+
+public sealed class Report
+{
+    public int Id { get; set; }
+    public string ReportType { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public double? Lat { get; set; }
+    public double? Lng { get; set; }
+    public int? RouteId { get; set; }
+    public string? PhotoUrl { get; set; }
+    public string Status { get; set; } = "Open";
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public BusRoute? Route { get; set; }
+}
