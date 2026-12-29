@@ -1,0 +1,233 @@
+import type { BusRoute, Report, Season } from '../types';
+import { getSkopjeCurrentHHMM } from '../utils/time';
+
+interface SeedRoute {
+  id: number;
+  origin: string;
+  destination: string;
+  operator: string;
+  season: 'Winter' | 'Summer';
+  departureTimes: string[];
+}
+
+const SEED_ROUTES: SeedRoute[] = [
+  {
+    id: 1,
+    origin: 'Ohrid',
+    destination: 'Struga',
+    operator: 'Galeb Ohrid',
+    season: 'Winter',
+    departureTimes: ['06:00', '06:45', '07:30', '08:30', '09:30', '10:30', '11:30', '12:30', '13:30', '14:30', '15:30', '16:30', '17:30', '18:30', '19:30', '20:30', '21:30'],
+  },
+  {
+    id: 2,
+    origin: 'Ohrid',
+    destination: 'Skopje',
+    operator: 'Galeb Ohrid / Classic Company',
+    season: 'Winter',
+    departureTimes: ['05:30', '07:00', '09:00', '11:00', '13:00', '15:00', '17:00', '19:00'],
+  },
+  {
+    id: 3,
+    origin: 'Ohrid',
+    destination: 'Pestani',
+    operator: 'JP Ohridski Komunalec / Local Line',
+    season: 'Winter',
+    departureTimes: ['06:30', '08:00', '10:00', '12:00', '14:00', '15:30', '17:00', '19:00', '20:30'],
+  },
+  {
+    id: 4,
+    origin: 'Ohrid',
+    destination: 'St. Naum',
+    operator: 'Galeb Ohrid',
+    season: 'Winter',
+    departureTimes: ['07:00', '10:00', '13:00', '15:30', '17:30'],
+  },
+  {
+    id: 5,
+    origin: 'Ohrid',
+    destination: 'Ohrid Airport',
+    operator: 'Ohrid Airport Shuttle',
+    season: 'Winter',
+    departureTimes: ['05:45', '08:30', '11:45', '14:30', '18:15'],
+  },
+  {
+    id: 6,
+    origin: 'Ohrid',
+    destination: 'Struga',
+    operator: 'Galeb Ohrid',
+    season: 'Summer',
+    departureTimes: ['05:45', '06:15', '06:45', '07:15', '07:45', '08:15', '09:00', '09:45', '10:30', '11:15', '12:00', '12:45', '13:30', '14:15', '15:00', '15:45', '16:30', '17:15', '18:00', '18:45', '19:30', '20:15', '21:00', '22:00', '23:00'],
+  },
+  {
+    id: 7,
+    origin: 'Ohrid',
+    destination: 'Skopje',
+    operator: 'Galeb Ohrid / Classic Company',
+    season: 'Summer',
+    departureTimes: ['05:00', '06:30', '08:00', '09:30', '11:00', '12:30', '14:00', '15:30', '17:00', '18:30', '20:00'],
+  },
+  {
+    id: 8,
+    origin: 'Ohrid',
+    destination: 'Pestani',
+    operator: 'JP Ohridski Komunalec / Local Line',
+    season: 'Summer',
+    departureTimes: ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00'],
+  },
+  {
+    id: 9,
+    origin: 'Ohrid',
+    destination: 'St. Naum',
+    operator: 'Galeb Ohrid',
+    season: 'Summer',
+    departureTimes: ['06:30', '08:00', '09:30', '11:00', '12:30', '14:00', '15:30', '17:00', '18:30', '20:00'],
+  },
+  {
+    id: 10,
+    origin: 'Ohrid',
+    destination: 'Ohrid Airport',
+    operator: 'Ohrid Airport Shuttle',
+    season: 'Summer',
+    departureTimes: ['04:45', '06:30', '08:15', '10:00', '12:00', '14:00', '16:15', '18:30', '20:45', '22:30'],
+  },
+];
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+export function getPreviewRoutes(season: Season): BusRoute[] {
+  const nowMinutes = toMinutes(getSkopjeCurrentHHMM());
+  const filtered =
+    season === 'All'
+      ? SEED_ROUTES
+      : SEED_ROUTES.filter((r) => r.season === season);
+
+  return filtered
+    .map((route) => {
+      const sorted = [...route.departureTimes].sort();
+      const nextToday = sorted.find((t) => toMinutes(t) >= nowMinutes);
+      if (nextToday) {
+        return {
+          ...route,
+          departureTimes: sorted,
+          nextDeparture: nextToday,
+          minutesUntilNext: Math.max(0, toMinutes(nextToday) - nowMinutes),
+          isTomorrow: false,
+        };
+      }
+      const firstTomorrow = sorted[0] ?? null;
+      return {
+        ...route,
+        departureTimes: sorted,
+        nextDeparture: firstTomorrow,
+        minutesUntilNext: firstTomorrow ? 24 * 60 - nowMinutes + toMinutes(firstTomorrow) : null,
+        isTomorrow: true,
+      };
+    })
+    .sort((a, b) => (a.minutesUntilNext ?? 9999) - (b.minutesUntilNext ?? 9999));
+}
+
+export function getPreviewReports(): Report[] {
+  const now = Date.now();
+  return [
+    {
+      id: 1,
+      reportType: 'Outage',
+      category: 'Water',
+      title: 'Water outage on Blvd. Turisticka',
+      description:
+        'Complete water cut affecting residential buildings near the Blvd. Turisticka roundabout since 14:00. Crews were spotted near the main valve.',
+      lat: 41.1195,
+      lng: 20.8075,
+      routeId: null,
+      route: null,
+      photoUrl: null,
+      status: 'Open',
+      createdAt: new Date(now - 35 * 60_000).toISOString(),
+    },
+    {
+      id: 2,
+      reportType: 'BusDelay',
+      category: 'LateBus',
+      title: 'Ohrid → Struga departure delayed by 15 min',
+      description:
+        'Bus is held up in heavy traffic near Podmolje junction. Waiting passengers at the main bus station were advised of a 15-minute delay.',
+      lat: 41.1256,
+      lng: 20.8085,
+      routeId: 1,
+      route: {
+        id: 1,
+        origin: 'Ohrid',
+        destination: 'Struga',
+        operator: 'Galeb Ohrid',
+        season: 'Winter',
+      },
+      photoUrl: null,
+      status: 'Open',
+      createdAt: new Date(now - 70 * 60_000).toISOString(),
+    },
+    {
+      id: 3,
+      reportType: 'Issue',
+      category: 'Pothole',
+      title: 'Deep pothole on cobblestone approach to Upper Gate',
+      description:
+        'Wide, water-filled pothole right before the Upper Gate (Gorna Porta) entrance in Old Town. Risky for cyclists and low-clearance cars.',
+      lat: 41.1149,
+      lng: 20.7939,
+      routeId: null,
+      route: null,
+      photoUrl: null,
+      status: 'Open',
+      createdAt: new Date(now - 3 * 3_600_000).toISOString(),
+    },
+    {
+      id: 4,
+      reportType: 'Issue',
+      category: 'Streetlight',
+      title: 'Three streetlights out along Kej Makedonija',
+      description:
+        'Dark stretch along the lakeside promenade between the harbor pier and the city park. Makes evening walks unsafe.',
+      lat: 41.1118,
+      lng: 20.8018,
+      routeId: null,
+      route: null,
+      photoUrl: null,
+      status: 'InProgress',
+      createdAt: new Date(now - 7 * 3_600_000).toISOString(),
+    },
+    {
+      id: 5,
+      reportType: 'Issue',
+      category: 'StrayDogs',
+      title: 'Pack of stray dogs near Ohrid Green Market',
+      description:
+        'Five to six stray dogs congregating around the south entrance of the Green Market (Zelen Pazar), barking at pedestrians and delivery vans.',
+      lat: 41.1168,
+      lng: 20.8022,
+      routeId: null,
+      route: null,
+      photoUrl: null,
+      status: 'Open',
+      createdAt: new Date(now - 12 * 3_600_000).toISOString(),
+    },
+    {
+      id: 6,
+      reportType: 'Issue',
+      category: 'Trash',
+      title: 'Overflowing waste containers at Biljanini Izvori',
+      description:
+        'Public dumpsters near the parking area at Biljanini Izvori have been overflowing for two days and wind is scattering litter.',
+      lat: 41.1072,
+      lng: 20.8145,
+      routeId: null,
+      route: null,
+      photoUrl: null,
+      status: 'Open',
+      createdAt: new Date(now - 24 * 3_600_000).toISOString(),
+    },
+  ];
+}

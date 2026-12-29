@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --velvet: #122334;
+  --velvet-hover: #1a3147;
+  --brass: #a8843e;
+  --brass-bright: #d4b26a;
+  --brass-text: #7d6027;
+  --bg: #f8f6f1;
+  --surface: #ffffff;
+  --surface-subtle: #fbf9f5;
+  --surface-muted: #ece7dc;
+  --border: #ddd6c8;
+  --border-strong: #c6bdac;
+  --ink: #122334;
+  --ink-secondary: #344250;
+  --ink-muted: #5a6570;
+  --outage: #9e2a2b;
+  --issue: #9a4310;
+  --delay: #1e468a;
+  --resolved: #0e6245;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    caret-color: var(--velvet);
+    text-underline-offset: 4px;
+  }
+
+  ::selection {
+    background-color: #e2c686;
+    color: #122334;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    transition-timing-function: var(--ease-out);
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c6bdac transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #c6bdac;
+  border-radius: 9999px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Warm Pearl & Lake Leaflet cartography */
+.leaflet-container {
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  background-color: #ede9e0;
+}
+
+.leaflet-tile-pane {
+  filter: sepia(0.14) saturate(0.42) contrast(0.95) brightness(1.03);
+}
+
+.leaflet-control-zoom {
+  border: 1px solid #c6bdac !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(18, 35, 52, 0.1) !important;
+}
+
+.leaflet-control-zoom a {
+  color: #122334 !important;
+  background-color: #fbf9f5 !important;
+  border-bottom-color: #ddd6c8 !important;
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #ece7dc !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(248, 246, 241, 0.9) !important;
+  color: #4c5864 !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 6px;
+  padding: 0;
+  box-shadow: 0 16px 36px -8px rgba(18, 35, 52, 0.24), 0 2px 6px rgba(18, 35, 52, 0.1);
+  border: 1px solid #c6bdac;
+  background: #fbf9f5;
+  overflow: hidden;
+}
+
+.leaflet-popup-tip {
+  background: #fbf9f5;
+  border: 1px solid #c6bdac;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+  min-width: 272px;
+  max-width: 316px;
+}
+
+.leaflet-popup-close-button {
+  top: 8px !important;
+  right: 8px !important;
+  width: 36px !important;
+  height: 36px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #344250 !important;
+  font-size: 20px !important;
+  background: rgba(251, 249, 245, 0.92) !important;
+}
+
+.leaflet-popup-close-button:hover {
+  background: #ece7dc !important;
+  color: #122334 !important;
+}
+
+.ohrid-marker-pin {
+  background: transparent;
+  border: none;
+}
+
+@keyframes sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sheet-enter {
+  animation: sheet-enter var(--duration-base) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
