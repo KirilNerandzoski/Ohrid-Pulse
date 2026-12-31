@@ -2,9 +2,9 @@
 
 Mobile-first civic web application for residents and visitors of **Ohrid, North Macedonia** combining:
 1. **Bidirectional local bus departure schedules** (`From Ohrid` / `To Ohrid`) with live `Europe/Skopje` (CET/CEST) countdowns, Winter/Summer toggles, key stops, Sunday/Holiday notes, offline PWA caching, and one-tap delay/cancellation reporting (auto-expiring after 2 hours).
-2. **City issue & utility outage reporting** pinned on an interactive OpenStreetMap view centered on Ohrid (`41.1231, 20.8016`) with live status updates, `+1 Still active` community verification, direct mobile camera photo compression (EXIF-stripped), shareable Viber/WhatsApp deep links (`?report=<id>`, `?route=<id>`), full **English / Macedonian (`EN / МК`)** localization, and an Ohrid emergency & utility direct-dial directory.
+2. **City issue & utility outage reporting** pinned on an interactive OpenStreetMap view centered on Ohrid (`41.1231, 20.8016`) with open read-only guest access, resident account authentication (JWT + PBKDF2-SHA256) to prevent spam, Super Admin–only status management, `+1 Still active` community verification, direct mobile camera photo compression (EXIF-stripped), shareable Viber/WhatsApp deep links (`?report=<id>`, `?route=<id>`), full **English / Macedonian (`EN / МК`)** localization, and an Ohrid emergency & utility direct-dial directory.
 
-See [`CHANGELOG.md`](CHANGELOG.md) for the complete v1.5 release notes and architecture summary.
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete release notes and architecture summary.
 
 ---
 
@@ -86,14 +86,17 @@ Open **http://localhost:5173** in your browser (or mobile device on the same LAN
 
 ## API Reference
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/routes?season={Winter\|Summer\|All}` | Returns matching bidirectional bus routes with `nextDeparture` (`HH:mm`), `minutesUntilNext`, and `isTomorrow` computed in `Europe/Skopje` time. |
-| `GET` | `/api/reports?type={Issue\|Outage\|BusDelay}&status={Open\|InProgress\|Resolved}` | Returns filtered reports newest-first, including `confirmations` count and `route` summary when `routeId` is linked. |
-| `POST` | `/api/reports` | Validates and creates a new report (accepts `http(s)` URLs or compressed base64 JPEG/PNG/WebP photos up to 450 KB). Returns `201 Created` with the created DTO. |
-| `PATCH` | `/api/reports/{id}/status` | Updates report status (`Open`, `InProgress`, `Resolved`). Returns `200 OK` or `404 Not Found`. |
-| `POST` | `/api/reports/{id}/confirm` | Increments a report's community `confirmations` counter (`+1 Still active`). Returns `200 OK` or `404 Not Found`. |
-| `GET` | `/health` | Lightweight health check returning current `Europe/Skopje` server time. |
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Public (rate-limited) | Creates a `Resident` account and returns a signed JWT (`201 Created`). |
+| `POST` | `/api/auth/login` | Public (rate-limited) | Authenticates an existing account (`Resident` or `SuperAdmin`) and returns a JWT (`200 OK`). |
+| `GET` | `/api/auth/me` | Authenticated | Returns the signed-in user's profile and role. |
+| `GET` | `/api/routes?season={Winter\|Summer\|All}` | Public | Returns matching bidirectional bus routes with `nextDeparture` (`HH:mm`), `minutesUntilNext`, and `isTomorrow` computed in `Europe/Skopje` time. |
+| `GET` | `/api/reports?type={Issue\|Outage\|BusDelay}&status={Open\|InProgress\|Resolved}` | Public | Returns filtered reports newest-first, including `confirmations`, `authorName`, and `route` summary when `routeId` is linked. |
+| `POST` | `/api/reports` | Authenticated (rate-limited) | Validates and creates a new report (accepts `http(s)` URLs or compressed base64 JPEG/PNG/WebP photos up to 450 KB). Returns `201 Created`. |
+| `PATCH` | `/api/reports/{id}/status` | **SuperAdmin only** | Updates report status (`Open`, `InProgress`, `Resolved`). Returns `200 OK`, `403 Forbidden` for non-admins, or `404 Not Found`. |
+| `POST` | `/api/reports/{id}/confirm` | Authenticated (rate-limited) | Increments a report's community `confirmations` counter (`+1 Still active`). Returns `200 OK` or `404 Not Found`. |
+| `GET` | `/health` | Public | Lightweight health check returning current `Europe/Skopje` server time. |
 
 ### Shareable Deep Links
 - `/?report=<id>` — Opens **Map & Reports**, flies directly to the report pin, and opens its details popup.
@@ -113,6 +116,8 @@ Open **http://localhost:5173** in your browser (or mobile device on the same LAN
    - **Health Check Path:** `/health`
 4. Add **Environment Variables**:
    - `ConnectionStrings__DefaultConnection`: Your Supabase PostgreSQL connection string (or pooler URI with `SSL Mode=Require`)
+   - `AUTH_JWT_SECRET`: A strong random secret string (32+ characters) used to sign JWT sessions
+   - `AUTH_SUPERADMIN_EMAIL` & `AUTH_SUPERADMIN_PASSWORD`: *(Optional)* Override the seeded Super Admin credentials (`admin@ohridpulse.mk` by default)
    - `CORS_ALLOWED_ORIGINS`: `https://<your-vercel-domain>.vercel.app` (comma-separated if multiple)
    - `ASPNETCORE_ENVIRONMENT`: `Production`
 5. Deploy and copy your Render service URL (e.g., `https://ohrid-pulse-api.onrender.com`).

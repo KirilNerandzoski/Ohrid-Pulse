@@ -94,7 +94,7 @@ export function useReports(filters?: { type?: ReportType; status?: ReportStatus 
   }, [typeFilter, statusFilter]);
 
   const addReport = useCallback(
-    async (payload: CreateReportPayload): Promise<Report> => {
+    async (payload: CreateReportPayload, authorName?: string): Promise<Report> => {
       if (isPreviewMode) {
         const matchedRoute = payload.routeId
           ? getPreviewRoutes('All').find((r) => r.id === payload.routeId) ?? null
@@ -120,6 +120,7 @@ export function useReports(filters?: { type?: ReportType; status?: ReportStatus 
           photoUrl: payload.photoUrl ?? null,
           status: 'Open',
           confirmations: 1,
+          authorName: authorName ?? null,
           createdAt: new Date().toISOString(),
         };
         setReports((prev) => [localReport, ...prev]);

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
+import { ApiError } from './api/client';
+import { AuthModal } from './components/AuthModal';
 import { BottomNav } from './components/BottomNav';
 import { CivicInfoModal } from './components/CivicInfoModal';
 import { DelayReportModal } from './components/DelayReportModal';
@@ -9,6 +11,7 @@ import { MobileHeader } from './components/MobileHeader';
 import { ReportModal } from './components/ReportModal';
 import { SidebarRail } from './components/SidebarRail';
 import { TransitView } from './components/TransitView';
+import { useAuth } from './hooks/useAuth';
 import { useReports } from './hooks/useReports';
 import { useRoutes } from './hooks/useRoutes';
 import { useSkopjeClock } from './hooks/useSkopjeClock';
@@ -16,8 +19,11 @@ import { localizePlaceName } from './i18n/ohridData';
 import { type Language, TRANSLATIONS } from './i18n/translations';
 import type {
   ActiveSeason,
+  AuthMode,
   BusRoute,
   CreateReportPayload,
+  LoginPayload,
+  RegisterPayload,
   Report,
   ReportStatus,
   TabId,
@@ -87,11 +93,19 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string | null>(null);
 
+  // Auth modal + pending gated action queue
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
+  const [authReason, setAuthReason] = useState<string | null>(null);
+  const pendingActionRef = useRef<(() => void) | null>(null);
+
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const { time: clockTime, tzLabel: clockTz } = useSkopjeClock();
   const t = TRANSLATIONS[lang];
+
+  const { user, isAuthenticated, isSuperAdmin, login, register, logout } = useAuth();
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -141,6 +155,72 @@ export default function App() {
     }, durationMs);
   }, []);
 
+  const openAuthModal = useCallback(
+    (mode: AuthMode = 'login', reason: string | null = null, onAfterAuth?: () => void) => {
+      setAuthModalMode(mode);
+      setAuthReason(reason);
+      pendingActionRef.current = onAfterAuth ?? null;
+      setAuthModalOpen(true);
+    },
+    [],
+  );
+
+  const requireAuth = useCallback(
+    (reason: string, action: () => void) => {
+      if (isAuthenticated) {
+        action();
+        return;
+      }
+      openAuthModal('login', reason, action);
+    },
+    [isAuthenticated, openAuthModal],
+  );
+
+  const handleLogin = useCallback(
+    async (payload: LoginPayload) => {
+      const signedInUser = await login(payload);
+      setAuthModalOpen(false);
+      setAuthReason(null);
+      showToast({ message: t.toastSignedIn(signedInUser.displayName) }, 3500);
+      const nextAction = pendingActionRef.current;
+      pendingActionRef.current = null;
+      nextAction?.();
+    },
+    [login, showToast, t],
+  );
+
+  const handleRegister = useCallback(
+    async (payload: RegisterPayload) => {
+      const createdUser = await register(payload);
+      setAuthModalOpen(false);
+      setAuthReason(null);
+      showToast({ message: t.toastAccountCreated(createdUser.displayName) }, 4000);
+      const nextAction = pendingActionRef.current;
+      pendingActionRef.current = null;
+      nextAction?.();
+    },
+    [register, showToast, t],
+  );
+
+  const handleLogout = useCallback(() => {
+    logout();
+    setReportModalOpen(false);
+    setDelayRoute(null);
+    showToast({ message: t.toastSignedOut }, 3500);
+  }, [logout, showToast, t.toastSignedOut]);
+
+  const handleUnauthorizedError = useCallback(
+    (err: unknown, reason: string) => {
+      if (err instanceof ApiError && err.status === 401) {
+        logout();
+        openAuthModal('login', reason);
+        return true;
+      }
+      return false;
+    },
+    [logout, openAuthModal],
+  );
+
   const shareUrl = useCallback(
     async (title: string, text: string, url: string) => {
       try {
@@ -162,7 +242,6 @@ export default function App() {
         // Fallback below
       }
 
-      // Final fallback for restricted contexts
       const input = document.createElement('input');
       input.value = url;
       document.body.appendChild(input);
@@ -197,12 +276,20 @@ export default function App() {
 
   const handleConfirmReport = useCallback(
     async (id: number) => {
-      const updated = await confirmReport(id);
-      if (updated) {
-        showToast({ message: t.toastConfirmed }, 3200);
-      }
+      requireAuth(t.authReasonConfirm, () => {
+        void (async () => {
+          try {
+            const updated = await confirmReport(id);
+            if (updated) {
+              showToast({ message: t.toastConfirmed }, 3200);
+            }
+          } catch (err) {
+            handleUnauthorizedError(err, t.authReasonConfirm);
+          }
+        })();
+      });
     },
-    [confirmReport, showToast, t.toastConfirmed],
+    [requireAuth, confirmReport, showToast, t.authReasonConfirm, t.toastConfirmed, handleUnauthorizedError],
   );
 
   const handleRefreshAll = useCallback(() => {
@@ -228,53 +315,100 @@ export default function App() {
 
   const handleOpenReportModal = useCallback(
     (coords?: { lat: number; lng: number }) => {
-      setReportModalCoords(coords ?? null);
-      setReportModalOpen(true);
+      requireAuth(t.authReasonReport, () => {
+        setReportModalCoords(coords ?? null);
+        setReportModalOpen(true);
+      });
     },
-    [],
+    [requireAuth, t.authReasonReport],
+  );
+
+  const handleOpenDelayModal = useCallback(
+    (route: BusRoute) => {
+      requireAuth(t.authReasonDelay, () => {
+        setDelayRoute(route);
+      });
+    },
+    [requireAuth, t.authReasonDelay],
   );
 
   const handleCreateReport = useCallback(
     async (payload: CreateReportPayload) => {
-      const created = await addReport(payload);
-      showToast({ message: t.toastReportCreated });
-      if (created.lat !== null && created.lng !== null) {
-        setFocusedReportId(created.id);
-        setActiveTab('map');
+      try {
+        const created = await addReport(payload, user?.displayName);
+        showToast({ message: t.toastReportCreated });
+        if (created.lat !== null && created.lng !== null) {
+          setFocusedReportId(created.id);
+          setActiveTab('map');
+        }
+      } catch (err) {
+        if (handleUnauthorizedError(err, t.authReasonReport)) {
+          setReportModalOpen(false);
+          return;
+        }
+        throw err;
       }
     },
-    [addReport, showToast, t.toastReportCreated],
+    [addReport, user?.displayName, showToast, t.toastReportCreated, t.authReasonReport, handleUnauthorizedError],
   );
 
   const handleCreateDelay = useCallback(
     async (payload: CreateReportPayload) => {
-      await addReport(payload);
-      showToast({ message: t.toastDelayCreated });
+      try {
+        await addReport(payload, user?.displayName);
+        showToast({ message: t.toastDelayCreated });
+      } catch (err) {
+        if (handleUnauthorizedError(err, t.authReasonDelay)) {
+          setDelayRoute(null);
+          return;
+        }
+        throw err;
+      }
     },
-    [addReport, showToast, t.toastDelayCreated],
+    [addReport, user?.displayName, showToast, t.toastDelayCreated, t.authReasonDelay, handleUnauthorizedError],
   );
 
   const handleUpdateStatus = useCallback(
     async (id: number, status: ReportStatus, previousStatus: ReportStatus) => {
-      await changeStatus(id, status);
-      showToast(
-        {
-          message: t.toastStatusUpdated(getStatusLabel(status, lang)),
-          undo: { reportId: id, previousStatus },
-        },
-        6000,
-      );
+      if (!isAuthenticated) {
+        openAuthModal('login', t.authReasonStatus);
+        return;
+      }
+      if (!isSuperAdmin) {
+        showToast({ message: t.toastSuperAdminOnly }, 4000);
+        return;
+      }
+      try {
+        await changeStatus(id, status);
+        showToast(
+          {
+            message: t.toastStatusUpdated(getStatusLabel(status, lang)),
+            undo: { reportId: id, previousStatus },
+          },
+          6000,
+        );
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 403) {
+          showToast({ message: t.toastSuperAdminOnly }, 4000);
+          return;
+        }
+        handleUnauthorizedError(err, t.authReasonStatus);
+      }
     },
-    [changeStatus, showToast, t, lang],
+    [isAuthenticated, isSuperAdmin, openAuthModal, changeStatus, showToast, t, lang, handleUnauthorizedError],
   );
 
   const handleUndoStatus = useCallback(async () => {
-    if (!toast?.undo) return;
+    if (!toast?.undo || !isSuperAdmin) return;
     const { reportId, previousStatus } = toast.undo;
     setToast(null);
-    await changeStatus(reportId, previousStatus);
-    showToast({ message: t.toastUndone }, 2800);
-  }, [toast, changeStatus, showToast, t.toastUndone]);
+    try {
+      await changeStatus(reportId, previousStatus);
+      showToast({ message: t.toastUndone }, 2800);
+    } catch (err) {
+      handleUnauthorizedError(err, t.authReasonStatus);
+    }
+  }, [toast, isSuperAdmin, changeStatus, showToast, t.toastUndone, t.authReasonStatus, handleUnauthorizedError]);
 
   const activeReportCount = useMemo(
     () => reports.filter((r) => r.status !== 'Resolved').length,
@@ -301,6 +435,9 @@ export default function App() {
         onToggleLang={setLang}
         isRefreshing={isRefreshing}
         lastUpdatedTime={lastUpdatedTime}
+        user={user}
+        onOpenAuth={(mode) => openAuthModal(mode ?? 'login')}
+        onLogout={handleLogout}
         onRefresh={handleRefreshAll}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenNewReport={() => handleOpenReportModal()}
@@ -313,33 +450,55 @@ export default function App() {
         lang={lang}
         onToggleLang={setLang}
         isRefreshing={isRefreshing}
+        user={user}
+        onOpenAuth={(mode) => openAuthModal(mode ?? 'login')}
+        onLogout={handleLogout}
         onRefresh={handleRefreshAll}
         onOpenAbout={() => setAboutOpen(true)}
       />
 
       {/* Main Luminous Pearl-Ivory Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {apiErrors.length === 0 && (offlineCacheTime || isPreviewMode) && (
+        {/* Single Compact Status Strip (Guest read-only notice or Offline cache/preview notice) */}
+        {apiErrors.length === 0 && (!isAuthenticated || offlineCacheTime || isPreviewMode) && (
           <div className="shrink-0 border-b border-pearl-300 bg-pearl-100 px-4 py-1 text-xs text-ink-600 lg:px-12">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium">
-                {offlineCacheTime && (
-                  <WifiOff className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+                {!isAuthenticated ? (
+                  <>
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+                    <span className="truncate">{t.guestBannerHint}</span>
+                  </>
+                ) : offlineCacheTime ? (
+                  <>
+                    <WifiOff className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+                    <span className="truncate">{t.cachedOfflineNotice(offlineCacheTime)}</span>
+                  </>
+                ) : (
+                  <span className="truncate">{t.previewNotice}</span>
                 )}
-                <span className="truncate">
-                  {offlineCacheTime
-                    ? t.cachedOfflineNotice(offlineCacheTime)
-                    : t.previewNotice}
-                </span>
               </span>
-              <button
-                type="button"
-                onClick={handleRefreshAll}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
-              >
-                <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                {t.reconnect}
-              </button>
+
+              <div className="flex shrink-0 items-center gap-3">
+                {!isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('register')}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
+                  >
+                    {t.createAccount}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRefreshAll}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    {t.reconnect}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -414,7 +573,7 @@ export default function App() {
               lang={lang}
               focusedRouteId={focusedRouteId}
               onClearFocusedRoute={() => setFocusedRouteId(null)}
-              onReportDelay={(route) => setDelayRoute(route)}
+              onReportDelay={handleOpenDelayModal}
               onShareRoute={handleShareRoute}
               onInspectDelayReport={handleOpenReportOnMap}
             />
@@ -426,12 +585,15 @@ export default function App() {
               loading={reportsLoading}
               lang={lang}
               clockTime={clockTime}
+              isAuthenticated={isAuthenticated}
+              isSuperAdmin={isSuperAdmin}
               confirmedIds={confirmedIds}
               focusedReportId={focusedReportId}
               onClearFocus={() => setFocusedReportId(null)}
               onUpdateStatus={handleUpdateStatus}
               onConfirmReport={handleConfirmReport}
               onShareReport={handleShareReport}
+              onRequireAuthForStatus={() => openAuthModal('login', t.authReasonStatus)}
               onOpenReportModal={handleOpenReportModal}
             />
           )}
@@ -444,6 +606,20 @@ export default function App() {
         onChangeTab={setActiveTab}
         activeReportCount={activeReportCount}
         lang={lang}
+      />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        initialMode={authModalMode}
+        reasonMessage={authReason}
+        lang={lang}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthReason(null);
+          pendingActionRef.current = null;
+        }}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
       />
 
       <ReportModal

@@ -12,6 +12,15 @@ BEGIN;
 -- 1. Core Tables
 -- ----------------------------------------------------------------------------
 
+CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL PRIMARY KEY,
+    display_name  VARCHAR(80)  NOT NULL,
+    email         VARCHAR(255) NOT NULL UNIQUE,
+    password_hash TEXT         NOT NULL,
+    role          VARCHAR(20)  NOT NULL DEFAULT 'Resident' CHECK (role IN ('Resident', 'SuperAdmin')),
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS bus_routes (
     id              SERIAL PRIMARY KEY,
     origin          VARCHAR(100) NOT NULL,
@@ -29,7 +38,8 @@ CREATE TABLE IF NOT EXISTS reports (
     description TEXT,
     lat         DOUBLE PRECISION,
     lng         DOUBLE PRECISION,
-    route_id    INT              REFERENCES bus_routes(id) ON DELETE SET NULL,
+    route_id      INT              REFERENCES bus_routes(id) ON DELETE SET NULL,
+    user_id       INT              REFERENCES users(id) ON DELETE SET NULL,
     photo_url     TEXT,
     status        VARCHAR(20)      NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'InProgress', 'Resolved')),
     confirmations INT              NOT NULL DEFAULT 1 CHECK (confirmations >= 1),
@@ -40,10 +50,12 @@ CREATE TABLE IF NOT EXISTS reports (
 -- 2. Helpful Indexes
 -- ----------------------------------------------------------------------------
 
+CREATE INDEX IF NOT EXISTS idx_users_email           ON users (email);
 CREATE INDEX IF NOT EXISTS idx_bus_routes_season     ON bus_routes (season);
 CREATE INDEX IF NOT EXISTS idx_reports_type_status   ON reports (report_type, status);
 CREATE INDEX IF NOT EXISTS idx_reports_created_at    ON reports (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reports_route_id      ON reports (route_id);
+CREATE INDEX IF NOT EXISTS idx_reports_user_id       ON reports (user_id);
 
 -- ----------------------------------------------------------------------------
 -- 3. Seed Data (5 Ohrid Bus Routes across Winter & Summer + 6 Sample Reports)
@@ -53,6 +65,16 @@ DO $$
 DECLARE
     v_struga_route_id INT;
 BEGIN
+    -- Seed default SuperAdmin account (admin@ohridpulse.mk / OhridAdmin!2026) if not already present
+    INSERT INTO users (display_name, email, password_hash, role)
+    VALUES (
+        'Ohrid Super Admin',
+        'admin@ohridpulse.mk',
+        'pbkdf2-sha256$100000$gyyCLeC6dIB70HpZEj7c0g==$HLmTr/WmZILA2QE3415t8FdalRk/5/2I5wV8rMfq2lE=',
+        'SuperAdmin'
+    )
+    ON CONFLICT (email) DO NOTHING;
+
     -- Seed bus_routes only if the table is currently empty
     IF NOT EXISTS (SELECT 1 FROM bus_routes) THEN
         INSERT INTO bus_routes (origin, destination, operator, season, departure_times)

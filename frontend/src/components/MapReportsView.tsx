@@ -21,9 +21,11 @@ import {
   List,
   Loader2,
   LocateFixed,
+  Lock,
   MapPin,
   Plus,
   Share2,
+  ShieldCheck,
   ThumbsUp,
   X,
 } from 'lucide-react';
@@ -47,6 +49,8 @@ interface MapReportsViewProps {
   loading: boolean;
   lang: Language;
   clockTime: string;
+  isAuthenticated: boolean;
+  isSuperAdmin: boolean;
   confirmedIds: number[];
   focusedReportId: number | null;
   onClearFocus: () => void;
@@ -57,6 +61,7 @@ interface MapReportsViewProps {
   ) => Promise<void>;
   onConfirmReport: (id: number) => Promise<void>;
   onShareReport: (report: Report) => void;
+  onRequireAuthForStatus: () => void;
   onOpenReportModal: (coords?: { lat: number; lng: number }) => void;
 }
 
@@ -177,15 +182,32 @@ function MapFlyController({
 
   useEffect(() => {
     if (!targetReport) return;
-    map.flyTo([targetReport.displayLat, targetReport.displayLng], 16, { duration: 0.65 });
+    let cancelled = false;
+    let timeoutId: number | null = null;
 
-    const timeoutId = window.setTimeout(() => {
-      const marker = markerRefs.current[targetReport.report.id];
-      marker?.openPopup();
-      onHandled();
-    }, 360);
+    map.whenReady(() => {
+      if (cancelled) return;
+      try {
+        map.stop();
+        map.setView([targetReport.displayLat, targetReport.displayLng], 16, {
+          animate: true,
+        });
+      } catch {
+        // Ignore transient Leaflet pane animation race on rapid tab mount
+      }
 
-    return () => window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        if (cancelled) return;
+        const marker = markerRefs.current[targetReport.report.id];
+        marker?.openPopup();
+        onHandled();
+      }, 280);
+    });
+
+    return () => {
+      cancelled = true;
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    };
   }, [map, targetReport, markerRefs, onHandled]);
 
   return null;
@@ -241,15 +263,21 @@ function MapTapToPinHandler({
 function StatusControl({
   report,
   lang,
+  isAuthenticated,
+  isSuperAdmin,
   isSaving,
   idPrefix,
   onConfirmChange,
+  onRequireAuth,
 }: {
   report: Report;
   lang: Language;
+  isAuthenticated: boolean;
+  isSuperAdmin: boolean;
   isSaving: boolean;
   idPrefix: string;
   onConfirmChange: (id: number, nextStatus: ReportStatus, prevStatus: ReportStatus) => void;
+  onRequireAuth: () => void;
 }) {
   const t = TRANSLATIONS[lang];
   const [pendingResolve, setPendingResolve] = useState(false);
@@ -258,6 +286,28 @@ function StatusControl({
   useEffect(() => {
     setPendingResolve(false);
   }, [report.status, report.id]);
+
+  if (!isSuperAdmin) {
+    if (!isAuthenticated) {
+      return (
+        <button
+          type="button"
+          onClick={onRequireAuth}
+          className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-pearl-50 px-3 text-xs font-semibold text-velvet-900 transition-colors hover:border-velvet-900 hover:bg-white"
+        >
+          <Lock className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
+          <span>{t.signInAsAdminStatus}</span>
+        </button>
+      );
+    }
+
+    return (
+      <div className="inline-flex min-h-[38px] w-full items-center gap-1.5 rounded border border-pearl-300 bg-pearl-100 px-2.5 text-[11px] font-medium text-ink-600">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+        <span>{t.superAdminOnlyStatus}</span>
+      </div>
+    );
+  }
 
   const handleSelect = (nextStatus: ReportStatus) => {
     if (nextStatus === report.status) return;
@@ -323,19 +373,25 @@ function StatusControl({
 function ReportPopupCard({
   report,
   lang,
+  isAuthenticated,
+  isSuperAdmin,
   isConfirmed,
   updatingId,
   onStatusChange,
   onConfirm,
   onShare,
+  onRequireAuthForStatus,
 }: {
   report: Report;
   lang: Language;
+  isAuthenticated: boolean;
+  isSuperAdmin: boolean;
   isConfirmed: boolean;
   updatingId: number | null;
   onStatusChange: (id: number, status: ReportStatus, prevStatus: ReportStatus) => void;
   onConfirm: (id: number) => void;
   onShare: (report: Report) => void;
+  onRequireAuthForStatus: () => void;
 }) {
   const t = TRANSLATIONS[lang];
   const isSaving = updatingId === report.id;
@@ -356,6 +412,12 @@ function ReportPopupCard({
       <h3 className="mt-2 font-serif text-[18px] font-medium leading-snug text-velvet-900">
         {report.title}
       </h3>
+
+      {report.authorName && (
+        <p className="mt-0.5 text-[11px] font-medium text-ink-500">
+          {t.reportedBy(report.authorName)}
+        </p>
+      )}
 
       {report.route && (
         <p className="mt-1 inline-flex items-center gap-1.5 rounded bg-cobalt-50 px-2 py-0.5 text-[11px] font-semibold text-cobalt-800">
@@ -446,9 +508,12 @@ function ReportPopupCard({
         <StatusControl
           report={report}
           lang={lang}
+          isAuthenticated={isAuthenticated}
+          isSuperAdmin={isSuperAdmin}
           isSaving={isSaving}
           idPrefix="popup-status"
           onConfirmChange={onStatusChange}
+          onRequireAuth={onRequireAuthForStatus}
         />
       </div>
     </div>
@@ -460,12 +525,15 @@ export function MapReportsView({
   loading,
   lang,
   clockTime,
+  isAuthenticated,
+  isSuperAdmin,
   confirmedIds,
   focusedReportId,
   onClearFocus,
   onUpdateStatus,
   onConfirmReport,
   onShareReport,
+  onRequireAuthForStatus,
   onOpenReportModal,
 }: MapReportsViewProps) {
   const t = TRANSLATIONS[lang];
@@ -730,11 +798,14 @@ export function MapReportsView({
                   <ReportPopupCard
                     report={report}
                     lang={lang}
+                    isAuthenticated={isAuthenticated}
+                    isSuperAdmin={isSuperAdmin}
                     isConfirmed={confirmedIds.includes(report.id)}
                     updatingId={updatingId}
                     onStatusChange={handleStatusChange}
                     onConfirm={(id) => void onConfirmReport(id)}
                     onShare={onShareReport}
+                    onRequireAuthForStatus={onRequireAuthForStatus}
                   />
                 </Popup>
               </Marker>
@@ -877,6 +948,12 @@ export function MapReportsView({
                         {report.title}
                       </h3>
 
+                      {report.authorName && (
+                        <p className="text-[11px] font-medium text-ink-500">
+                          {t.reportedBy(report.authorName)}
+                        </p>
+                      )}
+
                       {report.description && (
                         <p className="text-xs leading-relaxed text-ink-600">
                           {report.description}
@@ -925,9 +1002,12 @@ export function MapReportsView({
                           <StatusControl
                             report={report}
                             lang={lang}
+                            isAuthenticated={isAuthenticated}
+                            isSuperAdmin={isSuperAdmin}
                             isSaving={updatingId === report.id}
                             idPrefix="drawer-status"
                             onConfirmChange={handleStatusChange}
+                            onRequireAuth={onRequireAuthForStatus}
                           />
                         </div>
 

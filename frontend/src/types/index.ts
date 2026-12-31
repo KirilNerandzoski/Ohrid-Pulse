@@ -6,6 +6,33 @@ export type ReportType = 'Issue' | 'Outage' | 'BusDelay';
 export type ReportStatus = 'Open' | 'InProgress' | 'Resolved';
 
 export type TabId = 'home' | 'transit' | 'map';
+export type AuthMode = 'login' | 'register';
+export type UserRole = 'Resident' | 'SuperAdmin';
+
+export interface User {
+  id: number;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  expiresAt: string;
+  user: User;
+}
+
+export interface RegisterPayload {
+  displayName: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
 
 export interface BusRoute {
   id: number;
@@ -40,6 +67,7 @@ export interface Report {
   photoUrl: string | null;
   status: ReportStatus;
   confirmations: number;
+  authorName?: string | null;
   createdAt: string;
 }
 

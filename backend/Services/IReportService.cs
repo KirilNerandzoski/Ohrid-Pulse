@@ -11,6 +11,7 @@ public interface IReportService
 
     Task<ServiceResult<ReportDto>> CreateReportAsync(
         CreateReportRequest request,
+        int userId,
         CancellationToken ct = default);
 
     Task<ServiceResult<ReportDto>> UpdateStatusAsync(

@@ -12,7 +12,8 @@ public sealed class ReportRepository(AppDbContext dbContext) : IReportRepository
     {
         IQueryable<Report> query = dbContext.Reports
             .AsNoTracking()
-            .Include(r => r.Route);
+            .Include(r => r.Route)
+            .Include(r => r.User);
 
         if (!string.IsNullOrWhiteSpace(reportType))
         {
@@ -35,6 +36,7 @@ public sealed class ReportRepository(AppDbContext dbContext) : IReportRepository
         return await dbContext.Reports
             .AsNoTracking()
             .Include(r => r.Route)
+            .Include(r => r.User)
             .FirstOrDefaultAsync(r => r.Id == id, ct);
     }
 
@@ -48,6 +50,11 @@ public sealed class ReportRepository(AppDbContext dbContext) : IReportRepository
             await dbContext.Entry(report).Reference(r => r.Route).LoadAsync(ct);
         }
 
+        if (report.UserId.HasValue)
+        {
+            await dbContext.Entry(report).Reference(r => r.User).LoadAsync(ct);
+        }
+
         return report;
     }
 
@@ -55,6 +62,7 @@ public sealed class ReportRepository(AppDbContext dbContext) : IReportRepository
     {
         var existing = await dbContext.Reports
             .Include(r => r.Route)
+            .Include(r => r.User)
             .FirstOrDefaultAsync(r => r.Id == id, ct);
 
         if (existing is null)
@@ -71,6 +79,7 @@ public sealed class ReportRepository(AppDbContext dbContext) : IReportRepository
     {
         var existing = await dbContext.Reports
             .Include(r => r.Route)
+            .Include(r => r.User)
             .FirstOrDefaultAsync(r => r.Id == id, ct);
 
         if (existing is null)

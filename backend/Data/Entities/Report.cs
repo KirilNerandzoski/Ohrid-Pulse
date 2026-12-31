@@ -10,10 +10,12 @@ public sealed class Report
     public double? Lat { get; set; }
     public double? Lng { get; set; }
     public int? RouteId { get; set; }
+    public int? UserId { get; set; }
     public string? PhotoUrl { get; set; }
     public string Status { get; set; } = "Open";
     public int Confirmations { get; set; } = 1;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public BusRoute? Route { get; set; }
+    public User? User { get; set; }
 }

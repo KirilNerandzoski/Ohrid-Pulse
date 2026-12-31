@@ -1,7 +1,18 @@
-import { Bus, Home, Info, MapPin, Plus, RefreshCw } from 'lucide-react';
+import {
+  Bus,
+  Home,
+  Info,
+  Lock,
+  LogIn,
+  LogOut,
+  MapPin,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { TabId } from '../types';
+import type { AuthMode, TabId, User } from '../types';
 
 interface SidebarRailProps {
   activeTab: TabId;
@@ -14,9 +25,19 @@ interface SidebarRailProps {
   onToggleLang: (lang: Language) => void;
   isRefreshing: boolean;
   lastUpdatedTime: string | null;
+  user: User | null;
+  onOpenAuth: (mode?: AuthMode) => void;
+  onLogout: () => void;
   onRefresh: () => void;
   onOpenAbout: () => void;
   onOpenNewReport: () => void;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function SidebarRail({
@@ -30,6 +51,9 @@ export function SidebarRail({
   onToggleLang,
   isRefreshing,
   lastUpdatedTime,
+  user,
+  onOpenAuth,
+  onLogout,
   onRefresh,
   onOpenAbout,
   onOpenNewReport,
@@ -45,7 +69,7 @@ export function SidebarRail({
   return (
     <aside
       aria-label={t.navAria}
-      className="hidden w-[268px] shrink-0 flex-col justify-between border-r border-brass-600/80 bg-velvet-900 px-6 py-8 text-pearl-100 lg:flex"
+      className="hidden w-[268px] shrink-0 flex-col justify-between border-r border-brass-600/80 bg-velvet-900 px-6 py-7 text-pearl-100 lg:flex"
     >
       <div>
         <button
@@ -61,7 +85,7 @@ export function SidebarRail({
           </span>
         </button>
 
-        <nav className="mt-10 space-y-1.5" aria-label={t.navAria}>
+        <nav className="mt-9 space-y-1.5" aria-label={t.navAria}>
           {items.map(({ id, label, icon: Icon, count }) => {
             const isActive = activeTab === id;
             return (
@@ -101,11 +125,62 @@ export function SidebarRail({
         <button
           type="button"
           onClick={onOpenNewReport}
-          className="mt-7 flex min-h-[46px] w-full items-center justify-center gap-2 rounded bg-brass-400 px-4 text-xs font-bold uppercase tracking-[0.08em] text-velvet-900 transition-colors hover:bg-brass-300"
+          className="mt-6 flex min-h-[46px] w-full items-center justify-center gap-2 rounded bg-brass-400 px-4 text-xs font-bold uppercase tracking-[0.08em] text-velvet-900 transition-colors hover:bg-brass-300"
         >
           <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
           {t.newReportCta}
         </button>
+
+        {/* Resident Account Status / Sign-In Block */}
+        <div className="mt-5 rounded border border-white/15 bg-velvet-950/45 p-3">
+          {user ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-brass-400/60 bg-brass-400/15 font-mono text-xs font-bold text-brass-300">
+                  {getInitials(user.displayName)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-xs font-semibold text-white">
+                      {user.displayName}
+                    </p>
+                  </div>
+                  {user.role === 'SuperAdmin' ? (
+                    <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-brass-400/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-brass-300">
+                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                      {t.superAdminBadge}
+                    </span>
+                  ) : (
+                    <p className="truncate text-[11px] text-velvet-mist">{user.email}</p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-velvet-light transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5 text-brass-300" aria-hidden="true" />
+                {t.signOut}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-velvet-mist">
+                <Lock className="h-3 w-3 text-brass-400" aria-hidden="true" />
+                <span>{t.guestModeLabel}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded border border-brass-400/50 bg-white/[0.06] px-3 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+              >
+                <LogIn className="h-3.5 w-3.5 text-brass-300" aria-hidden="true" />
+                <span>{t.signIn}</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="space-y-4 border-t border-white/15 pt-5">

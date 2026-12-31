@@ -1,13 +1,38 @@
 import type {
+  AuthResponse,
   BusRoute,
   CreateReportPayload,
+  LoginPayload,
+  RegisterPayload,
   Report,
   ReportStatus,
   ReportType,
   Season,
+  User,
 } from '../types';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const AUTH_TOKEN_KEY = 'ohrid-pulse:auth-token';
+
+export function getStoredAuthToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage failures
+  }
+}
 
 interface ProblemDetails {
   title?: string;
@@ -40,16 +65,34 @@ async function parseErrorMessage(response: Response): Promise<string> {
   } catch {
     // Fall back to status text when response body isn't JSON
   }
+  if (response.status === 401) {
+    return 'Please sign in to perform this action.';
+  }
+  if (response.status === 403) {
+    return 'Only a Super Admin can update report statuses.';
+  }
+  if (response.status === 429) {
+    return 'Too many requests. Please wait a moment and try again.';
+  }
   return `Request failed (${response.status} ${response.statusText})`;
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredAuthToken();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+  };
+
+  if (token && !token.startsWith('local-preview:')) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
-      Accept: 'application/json',
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init?.headers,
+      ...headers,
+      ...(init?.headers as Record<string, string> | undefined),
     },
   });
 
@@ -61,6 +104,26 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+// Auth endpoints
+export function registerAccount(payload: RegisterPayload): Promise<AuthResponse> {
+  return requestJson<AuthResponse>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginAccount(payload: LoginPayload): Promise<AuthResponse> {
+  return requestJson<AuthResponse>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCurrentUser(signal?: AbortSignal): Promise<User> {
+  return requestJson<User>('/api/auth/me', { signal });
+}
+
+// Public read endpoints
 export function fetchRoutes(season?: Season, signal?: AbortSignal): Promise<BusRoute[]> {
   const params = new URLSearchParams();
   if (season) {
@@ -85,6 +148,7 @@ export function fetchReports(
   return requestJson<Report[]>(`/api/reports${query ? `?${query}` : ''}`, { signal });
 }
 
+// Protected write endpoints (require Bearer JWT)
 export function createReport(payload: CreateReportPayload): Promise<Report> {
   return requestJson<Report>('/api/reports', {
     method: 'POST',

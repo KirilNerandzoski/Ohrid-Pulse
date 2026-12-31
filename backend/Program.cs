@@ -1,3 +1,7 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using OhridPulse.Api.Data;
@@ -31,10 +35,51 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Register repositories and domain services
 builder.Services.AddSingleton<ISkopjeTimeProvider, SkopjeTimeProvider>();
+builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
+builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IBusRouteRepository, BusRouteRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IBusRouteService, BusRouteService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+
+// Configure JWT Bearer authentication (zero external package dependencies)
+builder.Services
+    .AddAuthentication(JwtAuthenticationDefaults.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, JwtAuthenticationHandler>(
+        JwtAuthenticationDefaults.SchemeName,
+        _ => { });
+
+builder.Services.AddAuthorization();
+
+// Anti-spam rate limiting: strict limits on auth attempts and authenticated write endpoints
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("writes", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "anonymous",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 // Configure CORS from appsettings (Cors:AllowedOrigins) and/or CORS_ALLOWED_ORIGINS env var
 var allowedOrigins = ResolveAllowedOrigins(builder.Configuration);
@@ -73,6 +118,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(FrontendCorsPolicy);
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 // Lightweight health check endpoint for Render and local diagnostics
@@ -82,6 +130,9 @@ app.MapGet("/health", (ISkopjeTimeProvider timeProvider) => Results.Ok(new
     service = "Ohrid Pulse API",
     skopjeTime = timeProvider.GetCurrentSkopjeTime().ToString("yyyy-MM-dd HH:mm:ss zzz")
 }));
+
+// Ensure default SuperAdmin account is seeded idempotently
+await SuperAdminSeeder.EnsureSeededAsync(app.Services);
 
 app.Run();
 

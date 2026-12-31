@@ -4,6 +4,36 @@ All notable updates to **Ohrid Pulse** are documented here.
 
 ---
 
+## [v1.6.0] — Resident Accounts, Read-Only Guest Mode & Super Admin RBAC (2026-12-31)
+
+Introduces account-gated writes and role-based access control to prevent database spam while keeping all civic schedules, map pins, and reports open to read without signing in.
+
+### Database & Backend (.NET 10 + PostgreSQL)
+- **Users Schema & Role Constraints (`database/init.sql`, `AppDbContext.cs`):**
+  - Added `users` table (`id`, `display_name`, unique `email`, `password_hash`, `role IN ('Resident', 'SuperAdmin')`, `created_at`) and nullable `reports.user_id` (`FK -> users.id`, `ON DELETE SET NULL`).
+  - Added EF Core migrations [`20261231000000_AddUsersAndReportAuthor.cs`](backend/Data/Migrations/20261231000000_AddUsersAndReportAuthor.cs) and [`20261231010000_AddUserRoles.cs`](backend/Data/Migrations/20261231010000_AddUserRoles.cs).
+- **Zero-Dependency Cryptography & JWT Auth:**
+  - Added PBKDF2-SHA256 salted password hashing (`PasswordHasher.cs`, 100,000 iterations, constant-time verification) and RFC 7519 HS256 JWT signing/validation (`JwtTokenService.cs`, `JwtAuthenticationHandler.cs`).
+  - Added `/api/auth/register`, `/api/auth/login`, and `/api/auth/me` (`AuthController.cs`).
+- **Write Protection, Super Admin Seeder & Rate Limiting:**
+  - Public reads (`GET /api/routes`, `GET /api/reports`) remain `[AllowAnonymous]`.
+  - Report submission (`POST /api/reports`) and confirmations (`POST /api/reports/{id}/confirm`) require `[Authorize]`.
+  - Report status updates (`PATCH /api/reports/{id}/status`) require `[Authorize(Roles = "SuperAdmin")]` (`403 Forbidden` for regular residents).
+  - Added fixed-window anti-spam rate limiting (`10/min` per IP on auth, `15/min` per user on writes) in `Program.cs`.
+  - Added idempotent startup `SuperAdminSeeder.cs` (default `admin@ohridpulse.mk`, configurable via `AUTH_SUPERADMIN_EMAIL` / `AUTH_SUPERADMIN_PASSWORD`).
+
+### Frontend Read-Only Guest Mode & Role UI
+- **Seamless Guest-to-Member Flow (`AuthModal.tsx`, `useAuth.ts`, `App.tsx`):**
+  - Guests open directly into the dashboard to browse schedules, map pins, and reports with zero login wall.
+  - Attempting any write action (`+ File a Report`, `Report delay`, `+1 Still active`) opens the Pearl & Velvet `AuthModal` with a contextual banner and automatically resumes the intended action once signed in.
+- **Role-Aware Controls (`SidebarRail.tsx`, `MobileHeader.tsx`, `MapReportsView.tsx`):**
+  - Guests see `Guest · Read-only` + `Sign in` in navigation and `Super Admin only · Sign in` on report status blocks.
+  - Residents see their profile card, author attribution (`by <name>`) on filed reports, and a calm `Only Super Admin can change status` read-only indicator.
+  - Super Admins display a Burnished Brass `SUPER ADMIN` badge and unlock the editable status `<select>` (`Open` / `In Progress` / `Resolved`) with Undo toast.
+- **Stability Fix:** Wrapped Leaflet `MapFlyController` navigation inside `map.whenReady(...)` to eliminate transient `_leaflet_pos` animation errors on rapid tab switches.
+
+---
+
 ## [v1.5.0] — Civic Utility & Craft Release (2026-12-30)
 
 Built on top of the **Pearl & Velvet** civic design system (`#122334` Midnight Velvet, `#D4B26A` / `#A8843E` Burnished Brass, `#F8F6F1` Pearl Ivory, `Spectral` + `Manrope` + `JetBrains Mono`), v1.5 ships the full suite of Ohrid-specific civic features, end-to-end Macedonian localization, offline-first PWA timetables, and accessibility/polish fixes from our dual-agent Impeccable audit.

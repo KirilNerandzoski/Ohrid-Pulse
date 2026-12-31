@@ -1,4 +1,8 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using OhridPulse.Api.Data.Entities;
 using OhridPulse.Api.DTOs;
 using OhridPulse.Api.Services;
 
@@ -10,9 +14,10 @@ namespace OhridPulse.Api.Controllers;
 public sealed class ReportsController(IReportService reportService) : ControllerBase
 {
     /// <summary>
-    /// Returns city issue, utility outage, and bus delay reports sorted newest first.
+    /// Public read-only endpoint: returns city issue, utility outage, and bus delay reports sorted newest first.
     /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyList<ReportDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<ReportDto>>> GetReports(
@@ -34,16 +39,25 @@ public sealed class ReportsController(IReportService reportService) : Controller
     }
 
     /// <summary>
-    /// Creates a new Issue, Outage, or BusDelay report.
+    /// Authenticated write endpoint: creates a new Issue, Outage, or BusDelay report linked to the signed-in account.
     /// </summary>
     [HttpPost]
+    [Authorize]
+    [EnableRateLimiting("writes")]
     [ProducesResponseType(typeof(ReportDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<ReportDto>> CreateReport(
         [FromBody] CreateReportRequest request,
         CancellationToken ct)
     {
-        var result = await reportService.CreateReportAsync(request, ct);
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await reportService.CreateReportAsync(request, userId, ct);
 
         if (!result.IsSuccess)
         {
@@ -58,11 +72,15 @@ public sealed class ReportsController(IReportService reportService) : Controller
     }
 
     /// <summary>
-    /// Updates the status of an existing report (Open, InProgress, Resolved).
+    /// SuperAdmin-only endpoint: updates the status of an existing report (Open, InProgress, Resolved).
     /// </summary>
     [HttpPatch("{id:int}/status")]
+    [Authorize(Roles = UserRoles.SuperAdmin)]
+    [EnableRateLimiting("writes")]
     [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReportDto>> UpdateStatus(
         [FromRoute] int id,
@@ -90,10 +108,13 @@ public sealed class ReportsController(IReportService reportService) : Controller
     }
 
     /// <summary>
-    /// Increments the community "Still active / I see this too" confirmation count for a report.
+    /// Authenticated write endpoint: increments the community "Still active" confirmation count for a report.
     /// </summary>
     [HttpPost("{id:int}/confirm")]
+    [Authorize]
+    [EnableRateLimiting("writes")]
     [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReportDto>> ConfirmReport(
         [FromRoute] int id,

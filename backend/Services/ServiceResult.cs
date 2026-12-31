@@ -4,7 +4,9 @@ public enum ServiceErrorType
 {
     None,
     Validation,
-    NotFound
+    NotFound,
+    Conflict,
+    Unauthorized
 }
 
 public sealed record ServiceResult<T>(
@@ -22,4 +24,10 @@ public sealed record ServiceResult<T>(
 
     public static ServiceResult<T> NotFound(string message) =>
         new(default, ServiceErrorType.NotFound, message);
+
+    public static ServiceResult<T> Conflict(string message) =>
+        new(default, ServiceErrorType.Conflict, message);
+
+    public static ServiceResult<T> Unauthorized(string message) =>
+        new(default, ServiceErrorType.Unauthorized, message);
 }

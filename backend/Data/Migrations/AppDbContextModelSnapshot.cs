@@ -136,6 +136,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 .HasColumnType("character varying(150)")
                 .HasColumnName("title");
 
+            b.Property<int?>("UserId")
+                .HasColumnType("integer")
+                .HasColumnName("user_id");
+
             b.HasKey("Id");
 
             b.HasIndex("CreatedAt")
@@ -144,6 +148,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
             b.HasIndex("RouteId")
                 .HasDatabaseName("idx_reports_route_id");
+
+            b.HasIndex("UserId")
+                .HasDatabaseName("idx_reports_user_id");
 
             b.HasIndex("ReportType", "Status")
                 .HasDatabaseName("idx_reports_type_status");
@@ -156,6 +163,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
         });
 
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.User", b =>
+        {
+            b.Property<int>("Id")
+                .ValueGeneratedOnAdd()
+                .HasColumnType("integer")
+                .HasColumnName("id");
+
+            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+            b.Property<DateTimeOffset>("CreatedAt")
+                .ValueGeneratedOnAdd()
+                .HasColumnType("timestamptz")
+                .HasColumnName("created_at")
+                .HasDefaultValueSql("NOW()");
+
+            b.Property<string>("DisplayName")
+                .IsRequired()
+                .HasMaxLength(80)
+                .HasColumnType("character varying(80)")
+                .HasColumnName("display_name");
+
+            b.Property<string>("Email")
+                .IsRequired()
+                .HasMaxLength(255)
+                .HasColumnType("character varying(255)")
+                .HasColumnName("email");
+
+            b.Property<string>("PasswordHash")
+                .IsRequired()
+                .HasColumnType("text")
+                .HasColumnName("password_hash");
+
+            b.Property<string>("Role")
+                .IsRequired()
+                .ValueGeneratedOnAdd()
+                .HasMaxLength(20)
+                .HasColumnType("character varying(20)")
+                .HasDefaultValue("Resident")
+                .HasColumnName("role");
+
+            b.HasKey("Id");
+
+            b.HasIndex("Email")
+                .IsUnique()
+                .HasDatabaseName("idx_users_email");
+
+            b.ToTable("users", t =>
+            {
+                t.HasCheckConstraint("ck_users_role", "role IN ('Resident', 'SuperAdmin')");
+            });
+        });
+
         modelBuilder.Entity("OhridPulse.Api.Data.Entities.Report", b =>
         {
             b.HasOne("OhridPulse.Api.Data.Entities.BusRoute", "Route")
@@ -163,10 +222,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 .HasForeignKey("RouteId")
                 .OnDelete(DeleteBehavior.SetNull);
 
+            b.HasOne("OhridPulse.Api.Data.Entities.User", "User")
+                .WithMany("Reports")
+                .HasForeignKey("UserId")
+                .OnDelete(DeleteBehavior.SetNull);
+
             b.Navigation("Route");
+
+            b.Navigation("User");
         });
 
         modelBuilder.Entity("OhridPulse.Api.Data.Entities.BusRoute", b =>
+        {
+            b.Navigation("Reports");
+        });
+
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.User", b =>
         {
             b.Navigation("Reports");
         });

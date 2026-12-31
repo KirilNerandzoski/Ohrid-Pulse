@@ -56,6 +56,7 @@ public sealed class ReportService(
 
     public async Task<ServiceResult<ReportDto>> CreateReportAsync(
         CreateReportRequest request,
+        int userId,
         CancellationToken ct = default)
     {
         if (!AllowedReportTypes.TryGetValue(request.ReportType.Trim(), out var normalizedType))
@@ -124,6 +125,7 @@ public sealed class ReportService(
             Lat = request.Lat,
             Lng = request.Lng,
             RouteId = request.RouteId,
+            UserId = userId,
             PhotoUrl = sanitizedPhotoUrl,
             Status = "Open",
             Confirmations = 1,
@@ -191,6 +193,7 @@ public sealed class ReportService(
             report.PhotoUrl,
             report.Status,
             report.Confirmations,
+            report.User?.DisplayName,
             report.CreatedAt);
     }
 }

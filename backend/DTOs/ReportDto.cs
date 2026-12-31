@@ -20,4 +20,5 @@ public sealed record ReportDto(
     string? PhotoUrl,
     string Status,
     int Confirmations,
+    string? AuthorName,
     DateTimeOffset CreatedAt);

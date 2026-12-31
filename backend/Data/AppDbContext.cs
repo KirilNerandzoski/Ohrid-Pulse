@@ -5,12 +5,59 @@ namespace OhridPulse.Api.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    public DbSet<User> Users => Set<User>();
     public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
     public DbSet<Report> Reports => Set<Report>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("users", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_users_role",
+                    "role IN ('Resident', 'SuperAdmin')");
+            });
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                .HasColumnName("id")
+                .UseIdentityByDefaultColumn();
+
+            entity.Property(e => e.DisplayName)
+                .HasColumnName("display_name")
+                .HasMaxLength(80)
+                .IsRequired();
+
+            entity.Property(e => e.Email)
+                .HasColumnName("email")
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(e => e.PasswordHash)
+                .HasColumnName("password_hash")
+                .HasColumnType("text")
+                .IsRequired();
+
+            entity.Property(e => e.Role)
+                .HasColumnName("role")
+                .HasMaxLength(20)
+                .HasDefaultValue(UserRoles.Resident)
+                .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamptz")
+                .HasDefaultValueSql("NOW()")
+                .IsRequired();
+
+            entity.HasIndex(e => e.Email)
+                .IsUnique()
+                .HasDatabaseName("idx_users_email");
+        });
 
         modelBuilder.Entity<BusRoute>(entity =>
         {
@@ -106,6 +153,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(e => e.RouteId)
                 .HasColumnName("route_id");
 
+            entity.Property(e => e.UserId)
+                .HasColumnName("user_id");
+
             entity.Property(e => e.PhotoUrl)
                 .HasColumnName("photo_url")
                 .HasColumnType("text");
@@ -132,6 +182,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasForeignKey(e => e.RouteId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            entity.HasOne(e => e.User)
+                .WithMany(u => u.Reports)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             entity.HasIndex(e => new { e.ReportType, e.Status })
                 .HasDatabaseName("idx_reports_type_status");
 
@@ -141,6 +196,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.HasIndex(e => e.RouteId)
                 .HasDatabaseName("idx_reports_route_id");
+
+            entity.HasIndex(e => e.UserId)
+                .HasDatabaseName("idx_reports_user_id");
         });
     }
 }
