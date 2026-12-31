@@ -19,4 +19,5 @@ public sealed record ReportDto(
     RouteSummaryDto? Route,
     string? PhotoUrl,
     string Status,
+    int Confirmations,
     DateTimeOffset CreatedAt);

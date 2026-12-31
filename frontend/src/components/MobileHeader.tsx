@@ -48,17 +48,17 @@ export function MobileHeader({
 
           <div
             role="group"
-            aria-label="Language"
+            aria-label={t.langAria}
             className="inline-flex h-11 items-center rounded border border-white/15 bg-velvet-950/50 p-0.5"
           >
             <button
               type="button"
               onClick={() => onToggleLang('en')}
               aria-pressed={lang === 'en'}
-              className={`h-full rounded px-2 text-xs font-semibold transition-colors ${
+              className={`h-full min-w-[34px] rounded px-2 text-xs font-semibold transition-colors ${
                 lang === 'en'
                   ? 'bg-brass-400 text-velvet-900'
-                  : 'text-[#B8C7D6] hover:text-white'
+                  : 'text-velvet-mist hover:text-white'
               }`}
             >
               EN
@@ -67,10 +67,10 @@ export function MobileHeader({
               type="button"
               onClick={() => onToggleLang('mk')}
               aria-pressed={lang === 'mk'}
-              className={`h-full rounded px-2 text-xs font-semibold transition-colors ${
+              className={`h-full min-w-[34px] rounded px-2 text-xs font-semibold transition-colors ${
                 lang === 'mk'
                   ? 'bg-brass-400 text-velvet-900'
-                  : 'text-[#B8C7D6] hover:text-white'
+                  : 'text-velvet-mist hover:text-white'
               }`}
             >
               МК
@@ -81,7 +81,7 @@ export function MobileHeader({
             type="button"
             onClick={onOpenAbout}
             aria-label={t.aboutAria}
-            className="inline-flex h-11 w-11 items-center justify-center rounded text-[#C7D4E2] hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-light hover:bg-white/10 hover:text-white"
           >
             <Info className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
@@ -91,7 +91,7 @@ export function MobileHeader({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label={t.refreshAria}
-            className="inline-flex h-11 w-11 items-center justify-center rounded text-[#C7D4E2] hover:bg-white/10 hover:text-white disabled:opacity-50"
+            className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-light hover:bg-white/10 hover:text-white disabled:opacity-50"
           >
             <RefreshCw
               className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-brass-400' : ''}`}

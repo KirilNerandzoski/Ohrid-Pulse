@@ -1,0 +1,19 @@
+{
+  "name": "Ohrid Pulse — Transit & City Reports",
+  "short_name": "Ohrid Pulse",
+  "description": "Local bidirectional bus schedules and neighborhood issue & utility outage reporting for Ohrid, North Macedonia.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F6F1",
+  "theme_color": "#122334",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

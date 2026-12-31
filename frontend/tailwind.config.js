@@ -14,6 +14,9 @@ export default {
           900: '#122334',
           800: '#1A3147',
           700: '#24415C',
+          mist: '#B8C7D6',
+          muted: '#8FA5BA',
+          light: '#D8E2EC',
         },
         brass: {
           300: '#E2C686',
@@ -41,6 +44,7 @@ export default {
           200: '#E8C5C2',
           700: '#9E2A2B',
           800: '#7F1D1D',
+          body: '#5C3A3A',
         },
         ochre: {
           50: '#FCF6EE',

@@ -1,55 +1,97 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ApiError, createReport, fetchReports, updateReportStatus } from '../api/client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ApiError,
+  confirmReport as confirmReportApi,
+  createReport,
+  fetchReports,
+  updateReportStatus,
+} from '../api/client';
 import { getPreviewReports, getPreviewRoutes } from '../data/previewSeed';
 import type { CreateReportPayload, Report, ReportStatus, ReportType } from '../types';
+
+const CONFIRMED_STORAGE_KEY = 'ohrid-pulse:confirmed-reports';
+
+function readConfirmedIds(): number[] {
+  try {
+    const raw = window.localStorage.getItem(CONFIRMED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is number => typeof x === 'number') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveConfirmedIds(ids: number[]): void {
+  try {
+    window.localStorage.setItem(CONFIRMED_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore storage failures
+  }
+}
 
 export function useReports(filters?: { type?: ReportType; status?: ReportStatus }) {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [confirmedIds, setConfirmedIds] = useState<number[]>(() => readConfirmedIds());
+  const previewInitializedRef = useRef(false);
 
   const typeFilter = filters?.type;
   const statusFilter = filters?.status;
 
   const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true);
+    async (options?: { signal?: AbortSignal; background?: boolean }) => {
+      if (!options?.background && reports.length === 0) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
       setError(null);
+
       try {
         const data = await fetchReports(
           { type: typeFilter, status: statusFilter },
-          signal,
+          options?.signal,
         );
         setReports(data);
         setIsPreviewMode(false);
+        previewInitializedRef.current = false;
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
         if (!(err instanceof ApiError)) {
-          const seeded = getPreviewReports().filter(
-            (r) =>
-              (!typeFilter || r.reportType === typeFilter) &&
-              (!statusFilter || r.status === statusFilter),
-          );
-          setReports(seeded);
+          // Preserve locally created/edited preview reports when user clicks Refresh offline
           setIsPreviewMode(true);
+          if (!previewInitializedRef.current) {
+            const seeded = getPreviewReports().filter(
+              (r) =>
+                (!typeFilter || r.reportType === typeFilter) &&
+                (!statusFilter || r.status === statusFilter),
+            );
+            setReports(seeded);
+            previewInitializedRef.current = true;
+          }
         } else {
           setError(err.message);
         }
       } finally {
-        if (!signal?.aborted) {
+        if (!options?.signal?.aborted) {
           setLoading(false);
+          setRefreshing(false);
         }
       }
     },
-    [typeFilter, statusFilter],
+    [typeFilter, statusFilter, reports.length],
   );
 
   useEffect(() => {
     const controller = new AbortController();
-    void load(controller.signal);
+    void load({ signal: controller.signal, background: false });
     return () => controller.abort();
-  }, [load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeFilter, statusFilter]);
 
   const addReport = useCallback(
     async (payload: CreateReportPayload): Promise<Report> => {
@@ -77,6 +119,7 @@ export function useReports(filters?: { type?: ReportType; status?: ReportStatus 
             : null,
           photoUrl: payload.photoUrl ?? null,
           status: 'Open',
+          confirmations: 1,
           createdAt: new Date().toISOString(),
         };
         setReports((prev) => [localReport, ...prev]);
@@ -114,13 +157,52 @@ export function useReports(filters?: { type?: ReportType; status?: ReportStatus 
     [isPreviewMode],
   );
 
+  const confirmReport = useCallback(
+    async (id: number): Promise<Report | null> => {
+      if (confirmedIds.includes(id)) {
+        return null;
+      }
+
+      const markConfirmed = () => {
+        setConfirmedIds((prev) => {
+          if (prev.includes(id)) return prev;
+          const next = [...prev, id];
+          saveConfirmedIds(next);
+          return next;
+        });
+      };
+
+      if (isPreviewMode) {
+        let updatedReport: Report | null = null;
+        setReports((prev) =>
+          prev.map((item) => {
+            if (item.id !== id) return item;
+            updatedReport = { ...item, confirmations: (item.confirmations || 1) + 1 };
+            return updatedReport;
+          }),
+        );
+        markConfirmed();
+        return updatedReport;
+      }
+
+      const updated = await confirmReportApi(id);
+      setReports((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      markConfirmed();
+      return updated;
+    },
+    [confirmedIds, isPreviewMode],
+  );
+
   return {
     reports,
     loading,
+    refreshing,
     error,
     isPreviewMode,
-    refresh: () => load(),
+    confirmedIds,
+    refresh: () => load({ background: true }),
     addReport,
     changeStatus,
+    confirmReport,
   };
 }

@@ -17,4 +17,8 @@ public interface IReportService
         int id,
         UpdateReportStatusRequest request,
         CancellationToken ct = default);
+
+    Task<ServiceResult<ReportDto>> ConfirmReportAsync(
+        int id,
+        CancellationToken ct = default);
 }

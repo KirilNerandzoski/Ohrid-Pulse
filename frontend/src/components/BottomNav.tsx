@@ -27,7 +27,7 @@ export function BottomNav({ activeTab, onChangeTab, activeReportCount, lang }: B
 
   return (
     <nav
-      aria-label="Mobile navigation"
+      aria-label={t.mobileNavAria}
       className="shrink-0 z-50 border-t border-brass-600/70 bg-velvet-900 pb-safe lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-3 px-1">
@@ -40,7 +40,7 @@ export function BottomNav({ activeTab, onChangeTab, activeReportCount, lang }: B
               onClick={() => onChangeTab(id)}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-2 py-2 text-xs font-medium transition-colors ${
-                isActive ? 'text-white' : 'text-[#A8BACB] hover:text-white'
+                isActive ? 'text-white' : 'text-velvet-mist hover:text-white'
               }`}
             >
               {isActive && (
@@ -51,7 +51,7 @@ export function BottomNav({ activeTab, onChangeTab, activeReportCount, lang }: B
               )}
               <span className="relative">
                 <Icon
-                  className={`h-5 w-5 ${isActive ? 'text-brass-400' : 'text-[#8FA5BA]'}`}
+                  className={`h-5 w-5 ${isActive ? 'text-brass-400' : 'text-velvet-muted'}`}
                   strokeWidth={isActive ? 2.2 : 1.8}
                   aria-hidden="true"
                 />

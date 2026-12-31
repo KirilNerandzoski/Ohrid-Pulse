@@ -1,8 +1,11 @@
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { ActiveSeason } from '../types';
+import type { ActiveSeason, BusRoute, Report } from '../types';
 
 const SKOPJE_TZ = 'Europe/Skopje';
+
+/** Bus delay banners stay active on timetables for 120 minutes, then auto-expire while staying in history. */
+export const BUS_DELAY_TTL_MS = 120 * 60_000;
 
 export function getCurrentSkopjeSeason(date = new Date()): ActiveSeason {
   try {
@@ -15,6 +18,18 @@ export function getCurrentSkopjeSeason(date = new Date()): ActiveSeason {
   } catch {
     const month = date.getMonth() + 1;
     return month >= 5 && month <= 9 ? 'Summer' : 'Winter';
+  }
+}
+
+export function isSundayInSkopje(date = new Date()): boolean {
+  try {
+    const weekday = new Intl.DateTimeFormat('en-US', {
+      timeZone: SKOPJE_TZ,
+      weekday: 'short',
+    }).format(date);
+    return weekday === 'Sun';
+  } catch {
+    return date.getDay() === 0;
   }
 }
 
@@ -52,10 +67,6 @@ export function toMinutesOfDay(hhmm: string): number {
   return (h || 0) * 60 + (m || 0);
 }
 
-/**
- * Recomputes live next departure & countdown in sync with the header's Ohrid clock
- * so clock and departure countdowns never drift apart between API polls.
- */
 export function computeLiveNextDeparture(
   departureTimes: string[],
   currentHHMM: string,
@@ -107,6 +118,59 @@ export function chunkDeparturesByPeriod(departureTimes: string[]): DeparturePeri
   }
 
   return { morning, midday, evening };
+}
+
+/**
+ * Returns true if a BusDelay report is unresolved AND within the 2-hour active TTL window.
+ */
+export function isActiveBusDelay(report: Report, nowMs = Date.now()): boolean {
+  if (report.reportType !== 'BusDelay' || report.status === 'Resolved') {
+    return false;
+  }
+  const created = new Date(report.createdAt).getTime();
+  if (Number.isNaN(created)) return true;
+  return nowMs - created <= BUS_DELAY_TTL_MS;
+}
+
+/**
+ * Matches active (non-expired) BusDelay reports to a route consistently across Home and Transit
+ * (matching exact routeId OR same origin→destination across Winter/Summer schedules).
+ */
+export function findActiveDelaysForRoute(
+  route: Pick<BusRoute, 'id' | 'origin' | 'destination'>,
+  reports: Report[],
+  nowMs = Date.now(),
+): Report[] {
+  const targetOrigin = route.origin.trim().toLowerCase();
+  const targetDest = route.destination.trim().toLowerCase();
+
+  return reports.filter((r) => {
+    if (!isActiveBusDelay(r, nowMs)) return false;
+    if (r.routeId === route.id) return true;
+    if (r.route) {
+      return (
+        r.route.origin.trim().toLowerCase() === targetOrigin &&
+        r.route.destination.trim().toLowerCase() === targetDest
+      );
+    }
+    return false;
+  });
+}
+
+/**
+ * Builds a concise, never-cut-off delay summary (e.g. "+15 min delay" or "Cancelled")
+ * so compact rows on Home always show the actionable number first.
+ */
+export function formatConciseDelay(report: Report, lang: Language): string {
+  if (report.category.toLowerCase() === 'cancelledbus') {
+    return lang === 'mk' ? 'Откажан автобус' : 'Bus cancelled';
+  }
+  const minuteMatch = report.title.match(/(\+?\d+)\s*(?:min|мин)/i);
+  if (minuteMatch) {
+    const num = minuteMatch[1].replace(/^\+/, '');
+    return lang === 'mk' ? `Доцни +${num} мин` : `Delayed +${num} min`;
+  }
+  return report.title;
 }
 
 export function formatCountdown(

@@ -66,4 +66,20 @@ public sealed class ReportRepository(AppDbContext dbContext) : IReportRepository
         await dbContext.SaveChangesAsync(ct);
         return existing;
     }
+
+    public async Task<Report?> IncrementConfirmationsAsync(int id, CancellationToken ct = default)
+    {
+        var existing = await dbContext.Reports
+            .Include(r => r.Route)
+            .FirstOrDefaultAsync(r => r.Id == id, ct);
+
+        if (existing is null)
+        {
+            return null;
+        }
+
+        existing.Confirmations += 1;
+        await dbContext.SaveChangesAsync(ct);
+        return existing;
+    }
 }

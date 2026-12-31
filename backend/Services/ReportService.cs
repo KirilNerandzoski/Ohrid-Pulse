@@ -86,11 +86,20 @@ public sealed class ReportService(
         if (!string.IsNullOrWhiteSpace(request.PhotoUrl))
         {
             var trimmedUrl = request.PhotoUrl.Trim();
-            if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var parsedUri) ||
-                (parsedUri.Scheme != Uri.UriSchemeHttp && parsedUri.Scheme != Uri.UriSchemeHttps))
+            var isSafeDataImage =
+                (trimmedUrl.StartsWith("data:image/jpeg;base64,", StringComparison.OrdinalIgnoreCase) ||
+                 trimmedUrl.StartsWith("data:image/png;base64,", StringComparison.OrdinalIgnoreCase) ||
+                 trimmedUrl.StartsWith("data:image/webp;base64,", StringComparison.OrdinalIgnoreCase)) &&
+                trimmedUrl.Length <= 450_000;
+
+            var isHttpUrl =
+                Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var parsedUri) &&
+                (parsedUri.Scheme == Uri.UriSchemeHttp || parsedUri.Scheme == Uri.UriSchemeHttps);
+
+            if (!isSafeDataImage && !isHttpUrl)
             {
                 return ServiceResult<ReportDto>.ValidationError(
-                    "photoUrl must be a valid http:// or https:// URL.");
+                    "photoUrl must be a valid http(s) URL or a compressed JPEG/PNG/WebP image.");
             }
 
             sanitizedPhotoUrl = trimmedUrl;
@@ -117,6 +126,7 @@ public sealed class ReportService(
             RouteId = request.RouteId,
             PhotoUrl = sanitizedPhotoUrl,
             Status = "Open",
+            Confirmations = 1,
             CreatedAt = DateTimeOffset.UtcNow
         };
 
@@ -136,6 +146,19 @@ public sealed class ReportService(
         }
 
         var updated = await reportRepository.UpdateStatusAsync(id, normalizedStatus, ct);
+        if (updated is null)
+        {
+            return ServiceResult<ReportDto>.NotFound($"Report with id {id} was not found.");
+        }
+
+        return ServiceResult<ReportDto>.Ok(MapToDto(updated));
+    }
+
+    public async Task<ServiceResult<ReportDto>> ConfirmReportAsync(
+        int id,
+        CancellationToken ct = default)
+    {
+        var updated = await reportRepository.IncrementConfirmationsAsync(id, ct);
         if (updated is null)
         {
             return ServiceResult<ReportDto>.NotFound($"Report with id {id} was not found.");
@@ -167,6 +190,7 @@ public sealed class ReportService(
             routeSummary,
             report.PhotoUrl,
             report.Status,
+            report.Confirmations,
             report.CreatedAt);
     }
 }

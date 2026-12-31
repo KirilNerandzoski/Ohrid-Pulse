@@ -98,3 +98,9 @@ export function updateReportStatus(id: number, status: ReportStatus): Promise<Re
     body: JSON.stringify({ status }),
   });
 }
+
+export function confirmReport(id: number): Promise<Report> {
+  return requestJson<Report>(`/api/reports/${id}/confirm`, {
+    method: 'POST',
+  });
+}

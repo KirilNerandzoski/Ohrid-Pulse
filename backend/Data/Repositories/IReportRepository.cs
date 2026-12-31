@@ -8,4 +8,5 @@ public interface IReportRepository
     Task<Report?> GetByIdAsync(int id, CancellationToken ct = default);
     Task<Report> AddAsync(Report report, CancellationToken ct = default);
     Task<Report?> UpdateStatusAsync(int id, string status, CancellationToken ct = default);
+    Task<Report?> IncrementConfirmationsAsync(int id, CancellationToken ct = default);
 }

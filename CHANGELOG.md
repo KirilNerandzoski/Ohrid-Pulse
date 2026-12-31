@@ -1,0 +1,87 @@
+# Changelog — Ohrid Pulse
+
+All notable updates to **Ohrid Pulse** are documented here.
+
+---
+
+## [v1.5.0] — Civic Utility & Craft Release (2026-12-30)
+
+Built on top of the **Pearl & Velvet** civic design system (`#122334` Midnight Velvet, `#D4B26A` / `#A8843E` Burnished Brass, `#F8F6F1` Pearl Ivory, `Spectral` + `Manrope` + `JetBrains Mono`), v1.5 ships the full suite of Ohrid-specific civic features, end-to-end Macedonian localization, offline-first PWA timetables, and accessibility/polish fixes from our dual-agent Impeccable audit.
+
+### Overlap Consolidations
+
+Several proposed features shared data models or UI surfaces and were intentionally consolidated so the app stays calm, fast, and uncluttered:
+
+1. **Community Verification + Map/Home Trust Signal (`confirmations`):** Instead of separate "upvote" and "verify outage" systems, a single `confirmations` counter (`+1 Still active`) powers the Home outage banner, Map pin popups, and the Map List rail, backed by one `POST /api/reports/{id}/confirm` endpoint and deduplicated per device in `localStorage`.
+2. **Bus Delay TTL + Unified Cobalt Signal + Corridor Matching:** Instead of separate delay badges on Home vs. Transit and manual clearing of stale delays, a shared `utils/time.ts` helper (`findActiveDelaysForRoute`) applies a **120-minute auto-expiry TTL**, matches active delays by route ID *or* corridor across both tabs, and renders every delay with the same Cobalt (`#1E468A`) square indicator.
+3. **Offline Lakeside Mode + Skeleton-Flash Fix:** Instead of adding an intrusive offline wizard, `useRoutes.ts` silently caches fetched `Winter`/`Summer` schedules in `localStorage` and pairs with a production Service Worker (`sw.js`) + `manifest.webmanifest`. The 60-second background poll now uses a separate `refreshing` state so schedules never flash blank skeletons mid-read, and an honest `"Saved offline · cached at HH:mm"` banner appears only when displaying cached schedules.
+4. **Direct Mobile Camera Picker + Privacy + Future Storage Hook:** Replaced the raw-URL-only photo input with a single `processReportPhoto()` pipeline (`frontend/src/api/storage.ts`) that resizes images via `<canvas>` (automatically stripping EXIF metadata like personal GPS/device tags), uploads directly to Supabase Storage when `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are configured, and falls back seamlessly to a compact JPEG data URL (`<= 450 KB`) while keeping an optional URL input tucked behind a toggle.
+5. **Emergency Direct-Dial Directory inside Civic Guide:** Consolidated Ohrid's emergency and municipal utility numbers (`tel:` links) directly into the existing `CivicInfoModal` (`i` button in header/sidebar) rather than adding a 4th navigation tab.
+
+---
+
+### Database & Backend (.NET 10 Web API)
+
+- **Schema & Seed (`database/init.sql`):**
+  - Added `confirmations INT NOT NULL DEFAULT 1 CHECK (confirmations >= 1)` to `reports`.
+  - Added **10 return bus routes** (`Struga`, `Skopje`, `Pestani`, `St. Naum`, `Ohrid Airport` → `Ohrid`) across both **Winter** and **Summer** schedules (20 seeded routes total).
+- **EF Core Migration:**
+  - Added [`backend/Data/Migrations/20261230000000_AddReportConfirmations.cs`](backend/Data/Migrations/20261230000000_AddReportConfirmations.cs) + designer & updated `AppDbContextModelSnapshot.cs`.
+- **New Endpoint:**
+  - `POST /api/reports/{id}/confirm` — atomically increments `confirmations` and returns `200 OK` with the updated `ReportDto` (`404 Not Found` if missing).
+- **Photo Validation (`backend/Services/ReportService.cs`, `backend/DTOs/CreateReportRequest.cs`):**
+  - Accepts public `http://` / `https://` URLs **or** compressed `data:image/(jpeg|png|webp);base64,` payloads up to `450,000` characters while rejecting unsupported schemes.
+
+---
+
+### Frontend Civic Features
+
+- **End-to-End Macedonian (`МК / EN`) Localization & Bilingual Search:**
+  - Added [`frontend/src/i18n/ohridData.ts`](frontend/src/i18n/ohridData.ts) for Latin ↔ Cyrillic place names (`Охрид`, `Струга`, `Скопје`, `Пештани`, `Св. Наум`, `Аеродром Охрид`), operators (`Галеб Охрид`, `Пупе Компани`, `Охрид Локал Експрес`), intermediate stops, and bilingual search (`matchesRouteQuery` matches Cyrillic, Latin, or any intermediate stop).
+  - Localized sample seed reports (`localizeSeedReport`), `document.title`, skip-to-content link, and all `aria-label` strings.
+- **Bidirectional Timetables & Corridor Context (`TransitView.tsx`):**
+  - Added `From Ohrid` / `To Ohrid` (`Од Охрид` / `Кон Охрид`) direction toggle; Home's "Next Departures from Ohrid" filters strictly to outbound departures.
+  - Added estimated trip duration (`~20 min`, `~45 min`, etc.), expandable **Key Stops** strip, and **Sunday / Holiday frequency notes** (highlighted automatically on Sundays in `Europe/Skopje` time).
+- **Shareable Deep Links (`App.tsx`, `HomeView.tsx`, `TransitView.tsx`, `MapReportsView.tsx`):**
+  - Added `?report=<id>` and `?route=<id>` URL deep-link parsing on launch.
+  - One-tap **Share** button uses Web Share API (`navigator.share`) on mobile and copies the link to clipboard with a Viber/WhatsApp toast fallback on desktop.
+- **Direct Camera / Gallery Photo Upload (`ReportModal.tsx`, `frontend/src/api/storage.ts`):**
+  - Mobile-friendly `<input type="file" accept="image/*" capture="environment" />` with live compression feedback, thumbnail preview, KB size badge, and automatic EXIF stripping.
+- **Offline-First PWA (`frontend/public/manifest.webmanifest`, `frontend/public/sw.js`, `frontend/index.html`, `frontend/src/main.tsx`):**
+  - Installable standalone web app with Midnight Velvet `#122334` theme color, network-first `/api/*` caching, and stale-while-revalidate app shell caching in production builds.
+- **Ohrid Emergency & Utility Directory (`CivicInfoModal.tsx`):**
+  - Direct-dial `tel:` cards for **112** (Emergency), **JP Vodovod Ohrid** (Water), **EVN Macedonia** (Power), **JP Ohridski Komunalec** (Sanitation/Stray), and **Ohrid Main Bus Station (Galeb)**, with full keyboard `Tab` focus-trapping and focus restoration.
+- **Map Enhancements (`MapReportsView.tsx`):**
+  - **Radial pin spreading (`spreadOverlappingPins`)** adds a ~22m offset when 2+ reports share identical coordinates (such as multiple Bus Station delays).
+  - Added **`Open only` / `All statuses`** filter toggle, **`Locate me`** GPS recenter button below Leaflet zoom controls, **tap-map-to-pin** quick marker, and a desktop geometric pin-shape legend.
+
+---
+
+### Craft, Reliability & Accessibility Fixes
+
+- **State & Reliability:**
+  - Fixed 60-second route polling flashing loading skeletons (`useRoutes.ts`).
+  - Fixed offline/preview Refresh wiping locally created or edited reports (`useReports.ts`).
+  - Fixed `ReportModal` `keydown` listener missing dependency array and included map coordinate changes in dirty-draft detection; added matching dirty-draft guard to `DelayReportModal`.
+- **Visual & Touch Polish:**
+  - Fixed Leaflet popup translucency/bleed-through by disabling Leaflet's fade opacity lag and enforcing solid opaque `#FBF9F5` surfaces (`index.css`).
+  - Repositioned the mobile Home outage banner's `×` dismiss button to the top-right corner so the action row (`Still active`, `Inspect Pin`, `Share`) sits cleanly on a single line at `390px`.
+  - Fixed `INSPECT PIN >` underline so it sits exclusively beneath the label text without clipping the chevron.
+  - Raised touch targets on map filter chips, status confirm buttons, neighborhood chips, delay presets, Leaflet zoom/close buttons, and Toast `Undo` to `>= 40–44px`.
+  - Fixed `ReportModal` helper copy (`"click the map above"`), matched draft pin SVG shapes (diamond/square/circle) to report type, auto-scrolled the photo section into view on expand, renamed the primary CTA to **`File a Report`** (`Нова пријава`), and replaced raw velvet/garnet hex utilities with semantic tokens (`velvet-mist`, `velvet-muted`, `velvet-light`, `garnet-body`) in `tailwind.config.js`.
+
+---
+
+### Verification Summary
+
+- `frontend`: `tsc -b && vite build` — **0 errors** (`dist/assets/index-*.js` built cleanly in ~1.2s).
+- `backend`: `dotnet build --no-restore` — **0 warnings, 0 errors**.
+- `impeccable detect --json frontend/src` — **0 warnings**.
+- Live browser verification (`1280×800` desktop & `390×844` mobile) — verified zero horizontal overflow across all 3 tabs, Cyrillic search, bidirectional routes, Cobalt delay badges, opaque Leaflet popups, single-row mobile outage controls, camera upload UI, and emergency `tel:` directory.
+
+---
+
+## [v1.0.0] — Initial Release (2026-12-29)
+
+- Full-stack monorepo (`/backend` .NET 10 Web API with EF Core + Npgsql, `/frontend` React + TypeScript + Vite + Tailwind CSS + React-Leaflet, `/database/init.sql` for Supabase).
+- Redesigned in the **Pearl & Velvet** visual world with live `Europe/Skopje` clock, seasonal bus timetables, interactive Ohrid OpenStreetMap pins, and no-login civic report submission & status tracking.

@@ -88,4 +88,27 @@ public sealed class ReportsController(IReportService reportService) : Controller
 
         return Ok(result.Value);
     }
+
+    /// <summary>
+    /// Increments the community "Still active / I see this too" confirmation count for a report.
+    /// </summary>
+    [HttpPost("{id:int}/confirm")]
+    [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReportDto>> ConfirmReport(
+        [FromRoute] int id,
+        CancellationToken ct)
+    {
+        var result = await reportService.ConfirmReportAsync(id, ct);
+
+        if (!result.IsSuccess)
+        {
+            return Problem(
+                title: "Report not found",
+                detail: result.ErrorMessage,
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        return Ok(result.Value);
+    }
 }

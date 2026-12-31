@@ -65,6 +65,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 table.HasCheckConstraint(
                     "ck_reports_status",
                     "status IN ('Open', 'InProgress', 'Resolved')");
+                table.HasCheckConstraint(
+                    "ck_reports_confirmations",
+                    "confirmations >= 1");
             });
 
             entity.HasKey(e => e.Id);
@@ -111,6 +114,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasColumnName("status")
                 .HasMaxLength(20)
                 .HasDefaultValue("Open")
+                .IsRequired();
+
+            entity.Property(e => e.Confirmations)
+                .HasColumnName("confirmations")
+                .HasDefaultValue(1)
                 .IsRequired();
 
             entity.Property(e => e.CreatedAt)

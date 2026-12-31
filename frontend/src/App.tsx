@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, RotateCcw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
 import { BottomNav } from './components/BottomNav';
 import { CivicInfoModal } from './components/CivicInfoModal';
 import { DelayReportModal } from './components/DelayReportModal';
@@ -12,6 +12,7 @@ import { TransitView } from './components/TransitView';
 import { useReports } from './hooks/useReports';
 import { useRoutes } from './hooks/useRoutes';
 import { useSkopjeClock } from './hooks/useSkopjeClock';
+import { localizePlaceName } from './i18n/ohridData';
 import { type Language, TRANSLATIONS } from './i18n/translations';
 import type {
   ActiveSeason,
@@ -36,20 +37,46 @@ function readInitialLanguage(): Language {
   return 'en';
 }
 
+function readInitialDeepLink(): {
+  tab: TabId;
+  reportId: number | null;
+  routeId: number | null;
+} {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const reportParam = params.get('report');
+    const routeParam = params.get('route');
+    if (reportParam && /^\d+$/.test(reportParam)) {
+      return { tab: 'map', reportId: Number(reportParam), routeId: null };
+    }
+    if (routeParam && /^\d+$/.test(routeParam)) {
+      return { tab: 'transit', reportId: null, routeId: Number(routeParam) };
+    }
+  } catch {
+    // Ignore URL parse errors
+  }
+  return { tab: 'home', reportId: null, routeId: null };
+}
+
 interface ToastState {
   message: string;
   undo?: { reportId: number; previousStatus: ReportStatus };
 }
 
 export default function App() {
+  const initialLink = useMemo(() => readInitialDeepLink(), []);
   const [lang, setLang] = useState<Language>(() => readInitialLanguage());
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeTab, setActiveTab] = useState<TabId>(initialLink.tab);
   const [selectedSeason, setSelectedSeason] = useState<ActiveSeason>(() =>
     getCurrentSkopjeSeason(),
   );
   const [dismissedOutageIds, setDismissedOutageIds] = useState<number[]>([]);
-  const [focusedReportId, setFocusedReportId] = useState<number | null>(null);
-  const [focusedRouteId, setFocusedRouteId] = useState<number | null>(null);
+  const [focusedReportId, setFocusedReportId] = useState<number | null>(
+    initialLink.reportId,
+  );
+  const [focusedRouteId, setFocusedRouteId] = useState<number | null>(
+    initialLink.routeId,
+  );
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportModalCoords, setReportModalCoords] = useState<{
@@ -68,29 +95,39 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = t.pageTitle;
+    const skipLink = document.getElementById('skip-to-content');
+    if (skipLink) {
+      skipLink.textContent = t.skipToContent;
+    }
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {
       // Ignore storage write errors
     }
-  }, [lang]);
+  }, [lang, t.pageTitle, t.skipToContent]);
 
   const {
     routes,
     loading: routesLoading,
+    refreshing: routesRefreshing,
     error: routesError,
     isPreviewMode: routesPreview,
+    offlineCacheTime,
     refresh: refreshRoutes,
   } = useRoutes(selectedSeason);
 
   const {
     reports,
     loading: reportsLoading,
+    refreshing: reportsRefreshing,
     error: reportsError,
     isPreviewMode: reportsPreview,
+    confirmedIds,
     refresh: refreshReports,
     addReport,
     changeStatus,
+    confirmReport,
   } = useReports();
 
   const showToast = useCallback((next: ToastState, durationMs = 4500) => {
@@ -103,6 +140,70 @@ export default function App() {
       toastTimerRef.current = null;
     }, durationMs);
   }, []);
+
+  const shareUrl = useCallback(
+    async (title: string, text: string, url: string) => {
+      try {
+        if (typeof navigator.share === 'function') {
+          await navigator.share({ title, text, url });
+          return;
+        }
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+          showToast({ message: t.toastLinkCopied });
+          return;
+        }
+      } catch {
+        // Fallback below
+      }
+
+      // Final fallback for restricted contexts
+      const input = document.createElement('input');
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      try {
+        document.execCommand('copy');
+        showToast({ message: t.toastLinkCopied });
+      } finally {
+        document.body.removeChild(input);
+      }
+    },
+    [showToast, t.toastLinkCopied],
+  );
+
+  const handleShareReport = useCallback(
+    (report: Report) => {
+      const url = `${window.location.origin}${window.location.pathname}?report=${report.id}`;
+      void shareUrl(t.appName, report.title, url);
+    },
+    [shareUrl, t.appName],
+  );
+
+  const handleShareRoute = useCallback(
+    (route: BusRoute) => {
+      const origin = localizePlaceName(route.origin, lang);
+      const dest = localizePlaceName(route.destination, lang);
+      const url = `${window.location.origin}${window.location.pathname}?route=${route.id}`;
+      void shareUrl(t.appName, `${origin} → ${dest} (${t.navTransit})`, url);
+    },
+    [shareUrl, t.appName, t.navTransit, lang],
+  );
+
+  const handleConfirmReport = useCallback(
+    async (id: number) => {
+      const updated = await confirmReport(id);
+      if (updated) {
+        showToast({ message: t.toastConfirmed }, 3200);
+      }
+    },
+    [confirmReport, showToast, t.toastConfirmed],
+  );
 
   const handleRefreshAll = useCallback(() => {
     void refreshRoutes();
@@ -184,6 +285,7 @@ export default function App() {
     (msg, idx, arr): msg is string => Boolean(msg) && arr.indexOf(msg) === idx,
   );
   const isPreviewMode = routesPreview || reportsPreview;
+  const isRefreshing = routesRefreshing || reportsRefreshing;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-pearl-100 text-velvet-900 lg:flex-row">
@@ -197,7 +299,7 @@ export default function App() {
         clockTz={clockTz}
         lang={lang}
         onToggleLang={setLang}
-        isRefreshing={routesLoading || reportsLoading}
+        isRefreshing={isRefreshing}
         lastUpdatedTime={lastUpdatedTime}
         onRefresh={handleRefreshAll}
         onOpenAbout={() => setAboutOpen(true)}
@@ -210,17 +312,26 @@ export default function App() {
         clockTime={clockTime}
         lang={lang}
         onToggleLang={setLang}
-        isRefreshing={routesLoading || reportsLoading}
+        isRefreshing={isRefreshing}
         onRefresh={handleRefreshAll}
         onOpenAbout={() => setAboutOpen(true)}
       />
 
       {/* Main Luminous Pearl-Ivory Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {apiErrors.length === 0 && isPreviewMode && (
+        {apiErrors.length === 0 && (offlineCacheTime || isPreviewMode) && (
           <div className="shrink-0 border-b border-pearl-300 bg-pearl-100 px-4 py-1 text-xs text-ink-600 lg:px-12">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-              <span className="truncate font-medium">{t.previewNotice}</span>
+              <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium">
+                {offlineCacheTime && (
+                  <WifiOff className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+                )}
+                <span className="truncate">
+                  {offlineCacheTime
+                    ? t.cachedOfflineNotice(offlineCacheTime)
+                    : t.previewNotice}
+                </span>
+              </span>
               <button
                 type="button"
                 onClick={handleRefreshAll}
@@ -272,6 +383,7 @@ export default function App() {
               routesLoading={routesLoading}
               reports={reports}
               reportsLoading={reportsLoading}
+              confirmedIds={confirmedIds}
               activeSeason={selectedSeason}
               isPreviewMode={isPreviewMode}
               clockTime={clockTime}
@@ -281,6 +393,8 @@ export default function App() {
                 setDismissedOutageIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
               }
               onRestoreOutages={() => setDismissedOutageIds([])}
+              onConfirmReport={handleConfirmReport}
+              onShareReport={handleShareReport}
               onGoToTransit={() => setActiveTab('transit')}
               onSelectRoute={handleSelectRouteFromHome}
               onGoToMap={handleGoToMapOverview}
@@ -301,6 +415,7 @@ export default function App() {
               focusedRouteId={focusedRouteId}
               onClearFocusedRoute={() => setFocusedRouteId(null)}
               onReportDelay={(route) => setDelayRoute(route)}
+              onShareRoute={handleShareRoute}
               onInspectDelayReport={handleOpenReportOnMap}
             />
           )}
@@ -310,9 +425,13 @@ export default function App() {
               reports={reports}
               loading={reportsLoading}
               lang={lang}
+              clockTime={clockTime}
+              confirmedIds={confirmedIds}
               focusedReportId={focusedReportId}
               onClearFocus={() => setFocusedReportId(null)}
               onUpdateStatus={handleUpdateStatus}
+              onConfirmReport={handleConfirmReport}
+              onShareReport={handleShareReport}
               onOpenReportModal={handleOpenReportModal}
             />
           )}
@@ -353,17 +472,17 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-[1100] flex -translate-x-1/2 items-center gap-3 rounded border border-brass-500/70 bg-velvet-900 px-4 py-2.5 text-xs font-semibold text-pearl-100 shadow-xl lg:bottom-6"
+          className="fixed bottom-20 left-1/2 z-[1100] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded border border-brass-500/70 bg-velvet-900 px-4 py-2 text-xs font-semibold text-pearl-100 shadow-xl lg:bottom-6"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-brass-400" aria-hidden="true" />
-          <span>{toast.message}</span>
+          <span className="truncate">{toast.message}</span>
           {toast.undo && (
             <button
               type="button"
               onClick={handleUndoStatus}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded bg-white/15 px-2.5 text-xs font-semibold text-white hover:bg-white/25"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
             >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {t.undo}
             </button>
           )}

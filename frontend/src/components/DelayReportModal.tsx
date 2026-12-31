@@ -1,5 +1,6 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bus, Loader2, X } from 'lucide-react';
+import { localizePlaceName } from '../i18n/ohridData';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { BusRoute, CreateReportPayload } from '../types';
@@ -14,6 +15,14 @@ interface DelayReportModalProps {
 
 const DELAY_PRESETS_EN = ['+10 min late', '+15 min late', '+30 min late'];
 const DELAY_PRESETS_MK = ['доцни +10 мин', 'доцни +15 мин', 'доцни +30 мин'];
+
+function defaultDelayTitle(route: BusRoute, lang: Language): string {
+  const origin = localizePlaceName(route.origin, lang);
+  const dest = localizePlaceName(route.destination, lang);
+  return lang === 'mk'
+    ? `Автобусот ${origin} → ${dest} доцни +15 мин`
+    : `${origin} → ${dest} bus running 15 min late`;
+}
 
 export function DelayReportModal({
   route,
@@ -30,21 +39,24 @@ export function DelayReportModal({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const isDirty = Boolean(
+    description.trim() ||
+      (route && title.trim() !== defaultDelayTitle(route, lang)),
+  );
 
   useEffect(() => {
     if (!route) return;
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
     setCategory('LateBus');
-    setTitle(
-      lang === 'mk'
-        ? `Автобусот ${route.origin} → ${route.destination} доцни +15 мин`
-        : `${route.origin} → ${route.destination} bus running 15 min late`,
-    );
+    setTitle(defaultDelayTitle(route, lang));
     setDescription('');
     setTitleError(null);
     setSubmitError(null);
+    setConfirmDiscard(false);
 
     const frame = window.requestAnimationFrame(() => {
       titleInputRef.current?.focus();
@@ -55,11 +67,21 @@ export function DelayReportModal({
     };
   }, [route, lang]);
 
+  const requestClose = useCallback(() => {
+    if (submitting) return;
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }, [submitting, isDirty, confirmDiscard, onClose]);
+
   useEffect(() => {
     if (!route) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        requestClose();
         return;
       }
       if (e.key === 'Tab' && dialogRef.current) {
@@ -80,10 +102,12 @@ export function DelayReportModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [route, submitting, onClose]);
+  }, [route, requestClose]);
 
   if (!route) return null;
 
+  const originLabel = localizePlaceName(route.origin, lang);
+  const destLabel = localizePlaceName(route.destination, lang);
   const presets = lang === 'mk' ? DELAY_PRESETS_MK : DELAY_PRESETS_EN;
 
   const handleCategoryPick = (next: 'LateBus' | 'CancelledBus') => {
@@ -91,15 +115,11 @@ export function DelayReportModal({
     if (next === 'CancelledBus') {
       setTitle(
         lang === 'mk'
-          ? `Откажан автобус ${route.origin} → ${route.destination} (${route.nextDeparture ?? ''})`
-          : `${route.origin} → ${route.destination} (${route.nextDeparture ?? 'next'}) bus cancelled`,
+          ? `Откажан автобус ${originLabel} → ${destLabel} (${route.nextDeparture ?? ''})`
+          : `${originLabel} → ${destLabel} (${route.nextDeparture ?? 'next'}) bus cancelled`,
       );
     } else {
-      setTitle(
-        lang === 'mk'
-          ? `Автобусот ${route.origin} → ${route.destination} доцни +15 мин`
-          : `${route.origin} → ${route.destination} bus running 15 min late`,
-      );
+      setTitle(defaultDelayTitle(route, lang));
     }
   };
 
@@ -128,7 +148,7 @@ export function DelayReportModal({
       });
       onClose();
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Unable to post delay.');
+      setSubmitError(err instanceof Error ? err.message : t.submitFailedFallback);
     } finally {
       setSubmitting(false);
     }
@@ -141,7 +161,7 @@ export function DelayReportModal({
       aria-labelledby="delay-modal-title"
       className="fixed inset-0 z-[1000] flex items-end justify-center bg-velvet-950/60 p-0 sm:items-center sm:p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
       <div
@@ -158,22 +178,44 @@ export function DelayReportModal({
                 {t.delayModalTitle}
               </h2>
               <p className="inline-flex items-center gap-1 text-xs font-semibold text-brass-300">
-                <span>{route.origin}</span>
+                <span>{originLabel}</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                <span>{route.destination}</span>
+                <span>{destLabel}</span>
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={submitting}
             aria-label={t.close}
-            className="inline-flex h-11 w-11 items-center justify-center rounded text-[#B8C7D6] hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-mist hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
+
+        {confirmDiscard && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garnet-200 bg-garnet-50 px-5 py-2.5 text-xs text-velvet-900">
+            <span className="font-semibold">{t.discardPrompt}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="min-h-[40px] rounded border border-pearl-400 bg-white px-3 font-semibold text-velvet-900 hover:bg-pearl-200"
+              >
+                {t.keepEditing}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[40px] rounded bg-garnet-700 px-3 font-semibold text-white hover:bg-garnet-800"
+              >
+                {t.discardDraft}
+              </button>
+            </div>
+          </div>
+        )}
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4 p-5">
           {submitError && (
@@ -221,11 +263,11 @@ export function DelayReportModal({
                   onClick={() =>
                     setTitle(
                       lang === 'mk'
-                        ? `Автобусот ${route.origin} → ${route.destination} ${preset}`
-                        : `${route.origin} → ${route.destination} bus ${preset}`,
+                        ? `Автобусот ${originLabel} → ${destLabel} ${preset}`
+                        : `${originLabel} → ${destLabel} bus ${preset}`,
                     )
                   }
-                  className="min-h-[36px] rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
+                  className="min-h-[40px] rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
                 >
                   {preset}
                 </button>
@@ -283,13 +325,13 @@ export function DelayReportModal({
           </div>
 
           <p className="text-xs text-ink-600">
-            {t.linkedRouteNote(route.origin, route.destination)}
+            {t.linkedRouteNote(originLabel, destLabel)}
           </p>
 
           <div className="flex items-center justify-end gap-2.5 border-t border-pearl-300 pt-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={submitting}
               className="min-h-[44px] rounded border border-pearl-400 bg-white px-4 text-sm font-semibold text-velvet-900 hover:bg-pearl-200"
             >

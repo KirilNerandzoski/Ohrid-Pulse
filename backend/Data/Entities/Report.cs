@@ -12,6 +12,7 @@ public sealed class Report
     public int? RouteId { get; set; }
     public string? PhotoUrl { get; set; }
     public string Status { get; set; } = "Open";
+    public int Confirmations { get; set; } = 1;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public BusRoute? Route { get; set; }

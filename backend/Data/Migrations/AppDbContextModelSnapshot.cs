@@ -84,6 +84,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 .HasColumnType("character varying(50)")
                 .HasColumnName("category");
 
+            b.Property<int>("Confirmations")
+                .ValueGeneratedOnAdd()
+                .HasColumnType("integer")
+                .HasDefaultValue(1)
+                .HasColumnName("confirmations");
+
             b.Property<DateTimeOffset>("CreatedAt")
                 .ValueGeneratedOnAdd()
                 .HasColumnType("timestamptz")
@@ -146,6 +152,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 t.HasCheckConstraint("ck_reports_report_type", "report_type IN ('Issue', 'Outage', 'BusDelay')");
                 t.HasCheckConstraint("ck_reports_status", "status IN ('Open', 'InProgress', 'Resolved')");
+                t.HasCheckConstraint("ck_reports_confirmations", "confirmations >= 1");
             });
         });
 

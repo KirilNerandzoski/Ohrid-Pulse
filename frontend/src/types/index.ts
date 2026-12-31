@@ -1,5 +1,6 @@
 export type Season = 'Winter' | 'Summer' | 'All';
 export type ActiveSeason = 'Winter' | 'Summer';
+export type RouteDirection = 'outbound' | 'return';
 
 export type ReportType = 'Issue' | 'Outage' | 'BusDelay';
 export type ReportStatus = 'Open' | 'InProgress' | 'Resolved';
@@ -38,6 +39,7 @@ export interface Report {
   route: RouteSummary | null;
   photoUrl: string | null;
   status: ReportStatus;
+  confirmations: number;
   createdAt: string;
 }
 

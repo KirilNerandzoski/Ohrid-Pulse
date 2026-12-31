@@ -117,9 +117,9 @@
   color: #122334 !important;
   background-color: #fbf9f5 !important;
   border-bottom-color: #ddd6c8 !important;
-  width: 34px !important;
-  height: 34px !important;
-  line-height: 34px !important;
+  width: 40px !important;
+  height: 40px !important;
+  line-height: 40px !important;
 }
 
 .leaflet-control-zoom a:hover {
@@ -133,38 +133,51 @@
   padding: 2px 6px !important;
 }
 
+.leaflet-popup,
+.leaflet-fade-anim .leaflet-popup {
+  opacity: 1 !important;
+  transition: none !important;
+}
+
 .leaflet-popup-content-wrapper {
   border-radius: 6px;
   padding: 0;
   box-shadow: 0 16px 36px -8px rgba(18, 35, 52, 0.24), 0 2px 6px rgba(18, 35, 52, 0.1);
   border: 1px solid #c6bdac;
-  background: #fbf9f5;
+  background: #fbf9f5 !important;
+  background-color: #fbf9f5 !important;
+  opacity: 1 !important;
   overflow: hidden;
 }
 
 .leaflet-popup-tip {
-  background: #fbf9f5;
+  background: #fbf9f5 !important;
   border: 1px solid #c6bdac;
+}
+
+.leaflet-popup-pane {
+  z-index: 750 !important;
 }
 
 .leaflet-popup-content {
   margin: 0 !important;
   min-width: 272px;
   max-width: 316px;
+  background-color: #fbf9f5;
 }
 
 .leaflet-popup-close-button {
-  top: 8px !important;
-  right: 8px !important;
-  width: 36px !important;
-  height: 36px !important;
+  top: 6px !important;
+  right: 6px !important;
+  width: 40px !important;
+  height: 40px !important;
   display: flex !important;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
   color: #344250 !important;
   font-size: 20px !important;
-  background: rgba(251, 249, 245, 0.92) !important;
+  background: #fbf9f5 !important;
 }
 
 .leaflet-popup-close-button:hover {

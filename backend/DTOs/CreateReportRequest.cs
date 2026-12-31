@@ -27,6 +27,6 @@ public sealed class CreateReportRequest
 
     public int? RouteId { get; init; }
 
-    [MaxLength(1000)]
+    [MaxLength(450000)]
     public string? PhotoUrl { get; init; }
 }

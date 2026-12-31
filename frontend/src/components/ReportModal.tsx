@@ -1,16 +1,20 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import {
   Camera,
   ChevronDown,
   ChevronUp,
+  ImagePlus,
   Loader2,
   LocateFixed,
   MapPin,
+  ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
+import { processReportPhoto } from '../api/storage';
+import { localizePlaceName } from '../i18n/ohridData';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { BusRoute, CreateReportPayload, ReportType } from '../types';
@@ -35,13 +39,25 @@ interface ReportModalProps {
 const REPORT_TYPES: ReportType[] = ['Issue', 'Outage', 'BusDelay'];
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+/**
+ * Draft pin matches the triple-redundant map pin shapes (diamond/square/circle).
+ */
 function createDraftPinIcon(type: ReportType): L.DivIcon {
-  const color = REPORT_TYPE_META[type].pinColor;
+  const meta = REPORT_TYPE_META[type];
+  const shadow = 'filter:drop-shadow(0 2px 4px rgba(18,35,52,0.36));';
+  let shape = '';
+  if (meta.pinShape === 'diamond') {
+    shape = `<rect x="6" y="6" width="18" height="18" rx="2.5" transform="rotate(45 15 15)" fill="${meta.pinColor}" stroke="#F8F6F1" stroke-width="2.2"/><path d="M15 10v6M15 19.2h.01" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (meta.pinShape === 'square') {
+    shape = `<rect x="4" y="4" width="22" height="22" rx="4.5" fill="${meta.pinColor}" stroke="#F8F6F1" stroke-width="2.2"/><rect x="10" y="10" width="10" height="10" rx="1.8" fill="none" stroke="#FFFFFF" stroke-width="2"/>`;
+  } else {
+    shape = `<circle cx="15" cy="15" r="11" fill="${meta.pinColor}" stroke="#F8F6F1" stroke-width="2.2"/><circle cx="15" cy="15" r="3.8" fill="#FFFFFF"/>`;
+  }
   return L.divIcon({
     className: 'ohrid-marker-pin',
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    html: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" style="filter:drop-shadow(0 2px 4px rgba(18,35,52,0.36));"><circle cx="14" cy="14" r="10.5" fill="${color}" stroke="#F8F6F1" stroke-width="2.2"/><circle cx="14" cy="14" r="3.8" fill="#FFFFFF"/></svg>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" style="${shadow}">${shape}</svg>`,
   });
 }
 
@@ -74,6 +90,15 @@ function CoordinatePickerController({
   return null;
 }
 
+function coordsDiffer(
+  a: { lat: number; lng: number } | null,
+  b: { lat: number; lng: number } | null,
+): boolean {
+  if (!a && !b) return false;
+  if (!a || !b) return true;
+  return Math.abs(a.lat - b.lat) > 0.00001 || Math.abs(a.lng - b.lng) > 0.00001;
+}
+
 export function ReportModal({
   isOpen,
   lang,
@@ -86,14 +111,19 @@ export function ReportModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoSectionRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
   const [reportType, setReportType] = useState<ReportType>('Issue');
   const [category, setCategory] = useState<string>(CATEGORIES_BY_TYPE.Issue[0]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [showPhotoInput, setShowPhotoInput] = useState(false);
+  const [showPhotoSection, setShowPhotoSection] = useState(false);
+  const [showUrlFallback, setShowUrlFallback] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
+  const [photoSizeKb, setPhotoSizeKb] = useState<number | null>(null);
+  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [routeId, setRouteId] = useState<string>('');
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     initialCoords ?? null,
@@ -107,7 +137,12 @@ export function ReportModal({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const isDirty = Boolean(title.trim() || description.trim() || photoUrl.trim());
+  const isDirty = Boolean(
+    title.trim() ||
+      description.trim() ||
+      photoUrl.trim() ||
+      coordsDiffer(coords, initialCoords ?? null),
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -116,8 +151,11 @@ export function ReportModal({
     setCategory(CATEGORIES_BY_TYPE.Issue[0]);
     setTitle('');
     setDescription('');
-    setShowPhotoInput(false);
+    setShowPhotoSection(false);
+    setShowUrlFallback(false);
     setPhotoUrl('');
+    setPhotoSizeKb(null);
+    setProcessingPhoto(false);
     setRouteId('');
     setCoords(initialCoords ?? null);
     setGeoError(null);
@@ -135,14 +173,14 @@ export function ReportModal({
     };
   }, [isOpen, initialCoords]);
 
-  const requestClose = () => {
-    if (submitting) return;
+  const requestClose = useCallback(() => {
+    if (submitting || processingPhoto) return;
     if (isDirty && !confirmDiscard) {
       setConfirmDiscard(true);
       return;
     }
     onClose();
-  };
+  }, [submitting, processingPhoto, isDirty, confirmDiscard, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -154,7 +192,7 @@ export function ReportModal({
       }
       if (e.key === 'Tab' && dialogRef.current) {
         const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'button:not([disabled]), [href], input:not([disabled]):not([type="file"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
         );
         if (focusables.length === 0) return;
         const first = focusables[0];
@@ -170,7 +208,7 @@ export function ReportModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  });
+  }, [isOpen, requestClose]);
 
   if (!isOpen) return null;
 
@@ -182,6 +220,48 @@ export function ReportModal({
     if (nextType !== 'BusDelay') {
       setRouteId('');
     }
+  };
+
+  const handleTogglePhotoSection = () => {
+    setShowPhotoSection((prev) => {
+      const next = !prev;
+      if (next) {
+        window.requestAnimationFrame(() => {
+          photoSectionRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+          });
+        });
+      }
+      return next;
+    });
+  };
+
+  const handleFilePicked = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError(null);
+    setProcessingPhoto(true);
+    try {
+      const processed = await processReportPhoto(file);
+      setPhotoUrl(processed.photoUrl);
+      setPhotoSizeKb(processed.sizeKb);
+      setShowUrlFallback(false);
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error ? err.message : t.submitFailedFallback,
+      );
+    } finally {
+      setProcessingPhoto(false);
+      // Reset file input so selecting the same file again fires onChange
+      e.target.value = '';
+    }
+  };
+
+  const handleClearPhoto = () => {
+    setPhotoUrl('');
+    setPhotoSizeKb(null);
+    setPhotoError(null);
   };
 
   const handleUseMyLocation = () => {
@@ -221,9 +301,14 @@ export function ReportModal({
     }
 
     const trimmedPhoto = photoUrl.trim();
-    if (trimmedPhoto && !/^https?:\/\/.+/i.test(trimmedPhoto)) {
+    const isValidPhoto =
+      !trimmedPhoto ||
+      /^https?:\/\/.+/i.test(trimmedPhoto) ||
+      /^data:image\/(jpeg|png|webp);base64,/i.test(trimmedPhoto);
+    if (!isValidPhoto) {
       setPhotoError(t.photoUrlError);
-      setShowPhotoInput(true);
+      setShowPhotoSection(true);
+      setShowUrlFallback(true);
       photoInputRef.current?.focus();
       return;
     }
@@ -242,7 +327,7 @@ export function ReportModal({
       });
       onClose();
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Unable to submit report.');
+      setSubmitError(err instanceof Error ? err.message : t.submitFailedFallback);
     } finally {
       setSubmitting(false);
     }
@@ -275,34 +360,34 @@ export function ReportModal({
             <h2 id="report-modal-title" className="font-serif text-xl font-medium text-white">
               {t.reportModalTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-[#B8C7D6]">{t.reportModalSubtitle}</p>
+            <p className="mt-0.5 text-xs text-velvet-mist">{t.reportModalSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={requestClose}
-            disabled={submitting}
+            disabled={submitting || processingPhoto}
             aria-label={t.close}
-            className="inline-flex h-11 w-11 items-center justify-center rounded text-[#B8C7D6] hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-mist hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {confirmDiscard && (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-garnet-200 bg-garnet-50 px-5 py-2.5 text-xs text-velvet-900">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-garnet-200 bg-garnet-50 px-5 py-2.5 text-xs text-velvet-900">
             <span className="font-semibold">{t.discardPrompt}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDiscard(false)}
-                className="min-h-[34px] rounded border border-pearl-400 bg-white px-2.5 font-semibold text-velvet-900 hover:bg-pearl-200"
+                className="min-h-[40px] rounded border border-pearl-400 bg-white px-3 font-semibold text-velvet-900 hover:bg-pearl-200"
               >
                 {t.keepEditing}
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[34px] rounded bg-garnet-700 px-2.5 font-semibold text-white hover:bg-garnet-800"
+                className="min-h-[40px] rounded bg-garnet-700 px-3 font-semibold text-white hover:bg-garnet-800"
               >
                 {t.discardDraft}
               </button>
@@ -384,7 +469,7 @@ export function ReportModal({
                 id="report-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="min-h-[42px] w-full rounded border border-pearl-400 bg-white px-3 text-sm font-medium text-velvet-900 focus:border-velvet-900 focus:outline-none"
+                className="h-[42px] w-full rounded border border-pearl-400 bg-white px-3 py-0 text-sm font-medium leading-normal text-velvet-900 focus:border-velvet-900 focus:outline-none"
               >
                 {availableCategories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -406,12 +491,13 @@ export function ReportModal({
                   id="report-route"
                   value={routeId}
                   onChange={(e) => setRouteId(e.target.value)}
-                  className="min-h-[42px] w-full rounded border border-pearl-400 bg-white px-3 text-sm font-medium text-velvet-900 focus:border-velvet-900 focus:outline-none"
+                  className="h-[42px] w-full rounded border border-pearl-400 bg-white px-3 py-0 text-sm font-medium leading-normal text-velvet-900 focus:border-velvet-900 focus:outline-none"
                 >
                   <option value="">{t.routeSelectPlaceholder}</option>
                   {routes.map((route) => (
                     <option key={route.id} value={route.id}>
-                      {route.origin} → {route.destination}
+                      {localizePlaceName(route.origin, lang)} →{' '}
+                      {localizePlaceName(route.destination, lang)}
                     </option>
                   ))}
                 </select>
@@ -489,7 +575,7 @@ export function ReportModal({
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={locating}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-pearl-400 bg-white px-2.5 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70 disabled:opacity-60"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70 disabled:opacity-60"
                 >
                   {locating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -503,7 +589,7 @@ export function ReportModal({
                   <button
                     type="button"
                     onClick={() => setCoords(null)}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded px-2 text-xs font-semibold text-ink-600 hover:bg-pearl-200 hover:text-garnet-700"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded px-2.5 text-xs font-semibold text-ink-600 hover:bg-pearl-200 hover:text-garnet-700"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.clearPin}
@@ -529,7 +615,7 @@ export function ReportModal({
                     key={spot.id}
                     type="button"
                     onClick={() => setCoords({ lat: spot.lat, lng: spot.lng })}
-                    className={`min-h-[34px] rounded border px-2.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] rounded border px-3 text-xs font-medium transition-colors ${
                       isSelected
                         ? 'border-velvet-900 bg-velvet-900 text-brass-300'
                         : 'border-pearl-400 bg-white text-ink-700 hover:bg-pearl-200/70'
@@ -566,51 +652,123 @@ export function ReportModal({
             </p>
           </div>
 
-          {/* Optional Photo URL */}
-          <div className="border-t border-pearl-300 pt-2">
+          {/* Direct Mobile Camera / Gallery Photo Upload + Optional URL Fallback */}
+          <div ref={photoSectionRef} className="border-t border-pearl-300 pt-2">
             <button
               type="button"
-              onClick={() => setShowPhotoInput((prev) => !prev)}
-              aria-expanded={showPhotoInput}
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-ink-700 hover:text-velvet-900"
+              onClick={handleTogglePhotoSection}
+              aria-expanded={showPhotoSection}
+              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-ink-700 hover:text-velvet-900"
             >
-              <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+              <Camera className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
               <span>{t.addPhotoToggle}</span>
-              {showPhotoInput ? (
+              {showPhotoSection ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               )}
             </button>
 
-            {showPhotoInput && (
-              <div className="mt-2">
-                <label htmlFor="report-photo-url" className="sr-only">
-                  {t.photoUrlField}
-                </label>
+            {showPhotoSection && (
+              <div className="mt-2 space-y-2.5">
                 <input
-                  ref={photoInputRef}
-                  id="report-photo-url"
-                  type="url"
-                  value={photoUrl}
-                  aria-invalid={Boolean(photoError)}
-                  aria-describedby={photoError ? 'report-photo-error' : undefined}
-                  onChange={(e) => {
-                    setPhotoUrl(e.target.value);
-                    if (photoError) setPhotoError(null);
-                  }}
-                  placeholder="https://…"
-                  className={`min-h-[42px] w-full rounded border bg-white px-3 text-sm text-velvet-900 placeholder:text-ink-500 focus:outline-none ${
-                    photoError
-                      ? 'border-garnet-700 focus:border-garnet-700'
-                      : 'border-pearl-400 focus:border-velvet-900'
-                  }`}
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFilePicked}
+                  className="hidden"
                 />
+
+                {photoUrl && !showUrlFallback ? (
+                  <div className="overflow-hidden rounded border border-pearl-400 bg-white">
+                    <img
+                      src={photoUrl}
+                      alt={title || t.addPhotoToggle}
+                      className="h-32 w-full object-cover"
+                    />
+                    <div className="flex items-center justify-between gap-2 border-t border-pearl-300 px-3 py-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-pine-700">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {photoSizeKb ? `${photoSizeKb} KB · ` : ''}
+                          {t.photoPrivacyNote}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleClearPhoto}
+                        className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded px-2 font-semibold text-garnet-700 hover:bg-garnet-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t.removePhotoBtn}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={processingPhoto}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded border border-dashed border-pearl-400 bg-white px-4 text-xs font-semibold text-velvet-900 transition-colors hover:border-velvet-900 hover:bg-pearl-200/50 disabled:opacity-60"
+                    >
+                      {processingPhoto ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-brass-700" aria-hidden="true" />
+                      ) : (
+                        <ImagePlus className="h-4 w-4 text-brass-700" aria-hidden="true" />
+                      )}
+                      <span>{processingPhoto ? t.compressingPhoto : t.choosePhotoBtn}</span>
+                    </button>
+                    <p className="flex items-center gap-1.5 text-[11px] text-ink-600">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-pine-700" aria-hidden="true" />
+                      <span>{t.photoPrivacyNote}</span>
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowUrlFallback((prev) => !prev)}
+                    className="min-h-[36px] text-xs font-medium text-ink-600 underline decoration-pearl-400 underline-offset-4 hover:text-velvet-900"
+                  >
+                    {t.orPastePhotoUrl}
+                  </button>
+
+                  {showUrlFallback && (
+                    <div className="mt-1.5">
+                      <label htmlFor="report-photo-url" className="sr-only">
+                        {t.photoUrlField}
+                      </label>
+                      <input
+                        ref={photoInputRef}
+                        id="report-photo-url"
+                        type="url"
+                        value={photoUrl.startsWith('data:') ? '' : photoUrl}
+                        aria-invalid={Boolean(photoError)}
+                        aria-describedby={photoError ? 'report-photo-error' : undefined}
+                        onChange={(e) => {
+                          setPhotoUrl(e.target.value);
+                          setPhotoSizeKb(null);
+                          if (photoError) setPhotoError(null);
+                        }}
+                        placeholder="https://…"
+                        className={`min-h-[42px] w-full rounded border bg-white px-3 text-sm text-velvet-900 placeholder:text-ink-500 focus:outline-none ${
+                          photoError
+                            ? 'border-garnet-700 focus:border-garnet-700'
+                            : 'border-pearl-400 focus:border-velvet-900'
+                        }`}
+                      />
+                    </div>
+                  )}
+                </div>
+
                 {photoError && (
                   <p
                     id="report-photo-error"
                     role="alert"
-                    className="mt-1 text-xs font-semibold text-garnet-700"
+                    className="text-xs font-semibold text-garnet-700"
                   >
                     {photoError}
                   </p>
@@ -625,7 +783,7 @@ export function ReportModal({
           <button
             type="button"
             onClick={requestClose}
-            disabled={submitting}
+            disabled={submitting || processingPhoto}
             className="min-h-[44px] rounded border border-pearl-400 bg-white px-4 text-sm font-semibold text-velvet-900 hover:bg-pearl-200 disabled:opacity-60"
           >
             {t.cancelAction}
@@ -633,7 +791,7 @@ export function ReportModal({
           <button
             type="submit"
             form="city-report-form"
-            disabled={submitting}
+            disabled={submitting || processingPhoto}
             className="inline-flex min-h-[44px] items-center gap-2 rounded border border-velvet-900 bg-velvet-900 px-5 text-sm font-semibold text-pearl-100 transition-colors hover:bg-velvet-800 disabled:opacity-60"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

@@ -30,9 +30,10 @@ CREATE TABLE IF NOT EXISTS reports (
     lat         DOUBLE PRECISION,
     lng         DOUBLE PRECISION,
     route_id    INT              REFERENCES bus_routes(id) ON DELETE SET NULL,
-    photo_url   TEXT,
-    status      VARCHAR(20)      NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'InProgress', 'Resolved')),
-    created_at  TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+    photo_url     TEXT,
+    status        VARCHAR(20)      NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'InProgress', 'Resolved')),
+    confirmations INT              NOT NULL DEFAULT 1 CHECK (confirmations >= 1),
+    created_at    TIMESTAMPTZ      NOT NULL DEFAULT NOW()
 );
 
 -- ----------------------------------------------------------------------------
@@ -128,6 +129,80 @@ BEGIN
                 'Ohrid Airport Shuttle',
                 'Summer',
                 ARRAY['04:45', '06:30', '08:15', '10:00', '12:00', '14:00', '16:15', '18:30', '20:45', '22:30']
+            ),
+
+            -- Return Schedules to Ohrid (Winter)
+            (
+                'Struga',
+                'Ohrid',
+                'Galeb Ohrid',
+                'Winter',
+                ARRAY['06:15', '07:00', '07:45', '08:45', '09:45', '10:45', '11:45', '12:45', '13:45', '14:45', '15:45', '16:45', '17:45', '18:45', '19:45', '20:45', '21:45']
+            ),
+            (
+                'Skopje',
+                'Ohrid',
+                'Galeb Ohrid / Classic Company',
+                'Winter',
+                ARRAY['06:00', '08:00', '10:00', '12:30', '14:30', '16:30', '18:30', '20:00']
+            ),
+            (
+                'Pestani',
+                'Ohrid',
+                'JP Ohridski Komunalec / Local Line',
+                'Winter',
+                ARRAY['07:00', '08:30', '10:30', '12:30', '14:30', '16:00', '17:30', '19:30', '21:00']
+            ),
+            (
+                'St. Naum',
+                'Ohrid',
+                'Galeb Ohrid',
+                'Winter',
+                ARRAY['08:00', '11:00', '14:00', '16:30', '18:30']
+            ),
+            (
+                'Ohrid Airport',
+                'Ohrid',
+                'Ohrid Airport Shuttle',
+                'Winter',
+                ARRAY['06:30', '09:15', '12:30', '15:15', '19:00']
+            ),
+
+            -- Return Schedules to Ohrid (Summer)
+            (
+                'Struga',
+                'Ohrid',
+                'Galeb Ohrid',
+                'Summer',
+                ARRAY['06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:15', '10:00', '10:45', '11:30', '12:15', '13:00', '13:45', '14:30', '15:15', '16:00', '16:45', '17:30', '18:15', '19:00', '19:45', '20:30', '21:15', '22:15', '23:15']
+            ),
+            (
+                'Skopje',
+                'Ohrid',
+                'Galeb Ohrid / Classic Company',
+                'Summer',
+                ARRAY['05:30', '07:00', '08:30', '10:00', '11:30', '13:00', '14:30', '16:00', '17:30', '19:00', '20:30']
+            ),
+            (
+                'Pestani',
+                'Ohrid',
+                'JP Ohridski Komunalec / Local Line',
+                'Summer',
+                ARRAY['06:30', '07:30', '08:30', '09:30', '10:30', '11:30', '12:30', '13:30', '14:30', '15:30', '16:30', '17:30', '18:30', '19:30', '20:30', '21:30', '22:30']
+            ),
+            (
+                'St. Naum',
+                'Ohrid',
+                'Galeb Ohrid',
+                'Summer',
+                ARRAY['07:30', '09:00', '10:30', '12:00', '13:30', '15:00', '16:30', '18:00', '19:30', '21:00']
+            ),
+            (
+                'Ohrid Airport',
+                'Ohrid',
+                'Ohrid Airport Shuttle',
+                'Summer',
+                ARRAY['05:30', '07:15', '09:00', '10:45', '12:45', '14:45', '17:00', '19:15', '21:30', '23:15']
             );
     END IF;
 

@@ -44,11 +44,10 @@ export function SidebarRail({
 
   return (
     <aside
-      aria-label="Primary navigation"
+      aria-label={t.navAria}
       className="hidden w-[268px] shrink-0 flex-col justify-between border-r border-brass-600/80 bg-velvet-900 px-6 py-8 text-pearl-100 lg:flex"
     >
       <div>
-        {/* Editorial Wordmark */}
         <button
           type="button"
           onClick={() => onChangeTab('home')}
@@ -62,8 +61,7 @@ export function SidebarRail({
           </span>
         </button>
 
-        {/* Vertical Navigation */}
-        <nav className="mt-10 space-y-1.5" aria-label="Sections">
+        <nav className="mt-10 space-y-1.5" aria-label={t.navAria}>
           {items.map(({ id, label, icon: Icon, count }) => {
             const isActive = activeTab === id;
             return (
@@ -75,12 +73,12 @@ export function SidebarRail({
                 className={`flex min-h-[46px] w-full items-center justify-between rounded border px-3.5 text-sm font-medium transition-colors ${
                   isActive
                     ? 'border-brass-400/40 bg-white/[0.09] text-white'
-                    : 'border-transparent text-[#B8C7D6] hover:bg-white/[0.05] hover:text-white'
+                    : 'border-transparent text-velvet-mist hover:bg-white/[0.05] hover:text-white'
                 }`}
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Icon
-                    className={`h-4 w-4 ${isActive ? 'text-brass-400' : 'text-[#8FA5BA]'}`}
+                    className={`h-4 w-4 ${isActive ? 'text-brass-400' : 'text-velvet-muted'}`}
                     strokeWidth={isActive ? 2.1 : 1.8}
                     aria-hidden="true"
                   />
@@ -89,7 +87,7 @@ export function SidebarRail({
                 {count !== undefined && (
                   <span
                     className={`font-mono text-xs tabular-nums ${
-                      isActive ? 'text-brass-300' : 'text-[#8FA5BA]'
+                      isActive ? 'text-brass-300' : 'text-velvet-muted'
                     }`}
                   >
                     {count}
@@ -100,7 +98,6 @@ export function SidebarRail({
           })}
         </nav>
 
-        {/* Primary Burnished Brass Report Action */}
         <button
           type="button"
           onClick={onOpenNewReport}
@@ -111,14 +108,13 @@ export function SidebarRail({
         </button>
       </div>
 
-      {/* Rail Footer: Live Ohrid Clock, Language & Utilities */}
       <div className="space-y-4 border-t border-white/15 pt-5">
         <div>
           <div className="font-mono text-[22px] font-medium leading-none tracking-tight text-white tabular-nums">
             {clockTime}{' '}
             <span className="text-xs font-semibold text-brass-300">{clockTz}</span>
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-xs text-[#A5B8CB]">
+          <div className="mt-1.5 flex items-center justify-between text-xs text-velvet-mist">
             <span>{t.ohridLocation}</span>
             {lastUpdatedTime && (
               <span className="font-mono text-[11px]">
@@ -131,8 +127,8 @@ export function SidebarRail({
         <div className="flex items-center justify-between gap-2">
           <div
             role="group"
-            aria-label="Language"
-            className="inline-flex h-10 items-center rounded border border-white/20 bg-velvet-950/50 p-0.5"
+            aria-label={t.langAria}
+            className="inline-flex h-11 items-center rounded border border-white/20 bg-velvet-950/50 p-0.5"
           >
             <button
               type="button"
@@ -141,7 +137,7 @@ export function SidebarRail({
               className={`h-full rounded px-2.5 text-xs font-semibold transition-colors ${
                 lang === 'en'
                   ? 'bg-brass-400 text-velvet-900'
-                  : 'text-[#B8C7D6] hover:text-white'
+                  : 'text-velvet-mist hover:text-white'
               }`}
             >
               EN
@@ -153,7 +149,7 @@ export function SidebarRail({
               className={`h-full rounded px-2.5 text-xs font-semibold transition-colors ${
                 lang === 'mk'
                   ? 'bg-brass-400 text-velvet-900'
-                  : 'text-[#B8C7D6] hover:text-white'
+                  : 'text-velvet-mist hover:text-white'
               }`}
             >
               МК
@@ -165,7 +161,7 @@ export function SidebarRail({
               type="button"
               onClick={onOpenAbout}
               aria-label={t.aboutAria}
-              className="inline-flex h-10 w-10 items-center justify-center rounded text-[#B8C7D6] transition-colors hover:bg-white/10 hover:text-white"
+              className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-mist transition-colors hover:bg-white/10 hover:text-white"
             >
               <Info className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -174,7 +170,7 @@ export function SidebarRail({
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label={t.refreshAria}
-              className="inline-flex h-10 w-10 items-center justify-center rounded border border-white/20 text-[#D8E2EC] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+              className="inline-flex h-11 w-11 items-center justify-center rounded border border-white/20 text-velvet-light transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-brass-400' : ''}`}

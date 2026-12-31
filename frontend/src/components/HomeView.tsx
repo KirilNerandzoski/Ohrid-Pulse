@@ -1,10 +1,27 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, ChevronRight, Plus, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Plus,
+  Share2,
+  ThumbsUp,
+  X,
+} from 'lucide-react';
+import { localizeSeedReport } from '../data/previewSeed';
+import {
+  isOutboundFromOhrid,
+  localizeOperatorName,
+  localizePlaceName,
+} from '../i18n/ohridData';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { ActiveSeason, BusRoute, Report } from '../types';
 import {
   computeLiveNextDeparture,
+  findActiveDelaysForRoute,
+  formatConciseDelay,
   formatCountdown,
   formatRelativeTime,
 } from '../utils/time';
@@ -16,6 +33,7 @@ interface HomeViewProps {
   routesLoading: boolean;
   reports: Report[];
   reportsLoading: boolean;
+  confirmedIds: number[];
   activeSeason: ActiveSeason;
   isPreviewMode: boolean;
   clockTime: string;
@@ -23,6 +41,8 @@ interface HomeViewProps {
   dismissedOutageIds: number[];
   onDismissOutage: (id: number) => void;
   onRestoreOutages: () => void;
+  onConfirmReport: (id: number) => Promise<void>;
+  onShareReport: (report: Report) => void;
   onGoToTransit: () => void;
   onSelectRoute: (routeId: number) => void;
   onGoToMap: () => void;
@@ -35,6 +55,7 @@ export function HomeView({
   routesLoading,
   reports,
   reportsLoading,
+  confirmedIds,
   activeSeason,
   isPreviewMode,
   clockTime,
@@ -42,6 +63,8 @@ export function HomeView({
   dismissedOutageIds,
   onDismissOutage,
   onRestoreOutages,
+  onConfirmReport,
+  onShareReport,
   onGoToTransit,
   onSelectRoute,
   onGoToMap,
@@ -51,9 +74,17 @@ export function HomeView({
   const t = TRANSLATIONS[lang];
   const [outageIndex, setOutageIndex] = useState(0);
 
+  const localizedReports = useMemo(
+    () => reports.map((r) => localizeSeedReport(r, lang)),
+    [reports, lang],
+  );
+
   const allActiveOutages = useMemo(
-    () => reports.filter((r) => r.reportType === 'Outage' && r.status !== 'Resolved'),
-    [reports],
+    () =>
+      localizedReports.filter(
+        (r) => r.reportType === 'Outage' && r.status !== 'Resolved',
+      ),
+    [localizedReports],
   );
 
   const visibleOutages = useMemo(
@@ -65,20 +96,11 @@ export function HomeView({
   const currentOutage =
     visibleOutages.length > 0 ? visibleOutages[outageIndex % visibleOutages.length] : null;
 
-  const activeDelayByRoute = useMemo(() => {
-    const map = new Map<number, Report>();
-    for (const r of reports) {
-      if (r.reportType === 'BusDelay' && r.status !== 'Resolved' && r.routeId !== null) {
-        if (!map.has(r.routeId)) {
-          map.set(r.routeId, r);
-        }
-      }
-    }
-    return map;
-  }, [reports]);
-
+  // Show outbound departures leaving Ohrid on "Right Now"
   const nextDepartures = useMemo(() => {
-    return routes
+    const outbound = routes.filter((r) => isOutboundFromOhrid(r));
+    const source = outbound.length > 0 ? outbound : routes;
+    return source
       .map((route) => {
         const live = computeLiveNextDeparture(route.departureTimes, clockTime);
         return {
@@ -95,10 +117,10 @@ export function HomeView({
 
   const recentReports = useMemo(() => {
     const list = currentOutage
-      ? reports.filter((r) => r.id !== currentOutage.id)
-      : reports;
+      ? localizedReports.filter((r) => r.id !== currentOutage.id)
+      : localizedReports;
     return list.slice(0, 4);
-  }, [reports, currentOutage]);
+  }, [localizedReports, currentOutage]);
 
   const subtitle = isPreviewMode
     ? activeSeason === 'Summer'
@@ -107,6 +129,10 @@ export function HomeView({
     : activeSeason === 'Summer'
       ? t.homeSubtitleSummer
       : t.homeSubtitleWinter;
+
+  const isCurrentOutageConfirmed = currentOutage
+    ? confirmedIds.includes(currentOutage.id)
+    : false;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-8 lg:px-12 lg:py-8">
@@ -124,7 +150,6 @@ export function HomeView({
             {activeSeason === 'Summer' ? t.seasonWindowSummer : t.seasonWindowWinter}
           </span>
 
-          {/* Mobile/Tablet Primary Report CTA — Burnished Champagne Brass matching Desktop Rail */}
           <button
             type="button"
             onClick={onOpenNewReport}
@@ -136,14 +161,14 @@ export function HomeView({
         </div>
       </div>
 
-      {/* Compact Single-Row Outage Bulletin on Desktop */}
+      {/* Compact Single-Row Outage Bulletin */}
       {currentOutage ? (
         <section
           aria-label={t.outageAlertSingular}
-          className="mt-4 rounded border border-garnet-200 bg-garnet-50 px-4 py-3 sm:mt-5 sm:px-5 sm:py-3.5"
+          className="relative mt-4 rounded border border-garnet-200 bg-garnet-50 px-4 py-3 sm:mt-5 sm:px-5 sm:py-3.5"
         >
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 pr-9 sm:pr-0">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <h2 className="font-serif text-[18px] font-medium leading-snug text-garnet-800 sm:text-[20px]">
                   {currentOutage.title}
@@ -154,28 +179,60 @@ export function HomeView({
               </div>
 
               {currentOutage.description && (
-                <p className="mt-1 line-clamp-2 max-w-2xl text-xs leading-relaxed text-[#5C3A3A] sm:text-[13px]">
+                <p className="mt-1 line-clamp-2 max-w-2xl text-xs leading-relaxed text-garnet-body sm:text-[13px]">
                   {currentOutage.description}
                 </p>
               )}
             </div>
 
-            <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-              <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void onConfirmReport(currentOutage.id)}
+                  disabled={isCurrentOutageConfirmed}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-2.5 text-xs font-semibold transition-colors ${
+                    isCurrentOutageConfirmed
+                      ? 'border-garnet-200 bg-white/60 text-garnet-800'
+                      : 'border-garnet-200 bg-white text-garnet-800 hover:bg-garnet-200/30'
+                  }`}
+                >
+                  {isCurrentOutageConfirmed ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isCurrentOutageConfirmed ? t.confirmedActive : t.confirmStillActive}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    ({currentOutage.confirmations || 1})
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => onOpenReportOnMap(currentOutage)}
-                  className="inline-flex min-h-[44px] items-center gap-1 border-b border-garnet-700 text-xs font-bold uppercase tracking-[0.08em] text-garnet-700 hover:text-garnet-800"
+                  className="inline-flex min-h-[44px] items-center gap-1 px-1 text-xs font-bold uppercase tracking-[0.08em] text-garnet-700 hover:text-garnet-800"
                 >
-                  {t.inspectPin}
+                  <span className="border-b border-garnet-700 pb-0.5">{t.inspectPin}</span>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onShareReport(currentOutage)}
+                  aria-label={t.shareLabel}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded text-garnet-800 hover:bg-garnet-200/40"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
 
                 {visibleOutages.length > 1 && (
                   <button
                     type="button"
                     onClick={() => setOutageIndex((i) => i + 1)}
-                    className="inline-flex min-h-[44px] items-center text-xs font-semibold text-garnet-800 underline"
+                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-garnet-800 underline"
                   >
                     {(outageIndex % visibleOutages.length) + 1}/{visibleOutages.length} ·{' '}
                     {t.nextOutage}
@@ -187,7 +244,7 @@ export function HomeView({
                 type="button"
                 onClick={() => onDismissOutage(currentOutage.id)}
                 aria-label={t.dismiss}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-garnet-800 hover:bg-garnet-200/40"
+                className="absolute right-1.5 top-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-garnet-800 hover:bg-garnet-200/40 sm:static"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -210,7 +267,7 @@ export function HomeView({
         </div>
       ) : null}
 
-      {/* Unboxed 2-Column Editorial Composition (lg+ side-by-side) */}
+      {/* Unboxed 2-Column Editorial Composition */}
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.22fr_1fr] lg:gap-12">
         {/* Left Column: Next Bus Departures */}
         <section aria-labelledby="next-departures-heading">
@@ -251,7 +308,9 @@ export function HomeView({
                   !route.isTomorrow &&
                   route.minutesUntilNext !== null &&
                   route.minutesUntilNext <= 20;
-                const activeDelay = activeDelayByRoute.get(route.id);
+                const activeDelays = findActiveDelaysForRoute(route, localizedReports);
+                const leadDelay = activeDelays[0] ?? null;
+                const isCancelled = leadDelay?.category.toLowerCase() === 'cancelledbus';
 
                 return (
                   <button
@@ -278,17 +337,31 @@ export function HomeView({
 
                     <div className="min-w-0 max-w-full sm:order-2">
                       <span className="flex flex-wrap items-center gap-1.5 text-[15px] font-semibold text-velvet-900 group-hover:text-brass-800 sm:text-[16px]">
-                        <span>{route.origin}</span>
+                        <span>{localizePlaceName(route.origin, lang)}</span>
                         <ArrowRight className="h-3.5 w-3.5 text-brass-600" aria-hidden="true" />
-                        <span>{route.destination}</span>
+                        <span>{localizePlaceName(route.destination, lang)}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-ink-600">
-                        {route.operator || 'Ohrid Local Line'}
+                        {localizeOperatorName(route.operator, lang)}
                       </span>
-                      {activeDelay && (
-                        <span className="mt-1 flex min-w-0 max-w-full items-center gap-1.5 text-xs font-semibold text-garnet-700">
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-garnet-700" aria-hidden="true" />
-                          <span className="truncate">{activeDelay.title}</span>
+
+                      {/* Unified Cobalt Square signal for delays (Garnet strictly for Cancelled) */}
+                      {leadDelay && (
+                        <span
+                          className={`mt-1.5 flex min-w-0 max-w-full items-center gap-1.5 text-xs font-semibold ${
+                            isCancelled ? 'text-garnet-700' : 'text-cobalt-700'
+                          }`}
+                        >
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-[2px] ${
+                              isCancelled ? 'bg-garnet-700' : 'bg-cobalt-700'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {formatConciseDelay(leadDelay, lang)}
+                            {activeDelays.length > 1 ? ` (+${activeDelays.length - 1})` : ''}
+                          </span>
                         </span>
                       )}
                     </div>
@@ -361,6 +434,12 @@ export function HomeView({
                   {report.description && (
                     <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink-600">
                       {report.description}
+                    </p>
+                  )}
+
+                  {(report.confirmations ?? 1) > 1 && (
+                    <p className="mt-1.5 font-mono text-[11px] font-semibold text-brass-700">
+                      {t.confirmationsCount(report.confirmations)}
                     </p>
                   )}
                 </button>
