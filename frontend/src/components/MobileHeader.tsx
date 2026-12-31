@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, Info, LogIn, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Clock, LogIn, LogOut, PhoneCall, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { AuthMode, TabId, User } from '../types';
@@ -60,20 +60,20 @@ export function MobileHeader({
 
   return (
     <header className="shrink-0 z-30 border-b border-brass-600/80 bg-velvet-900 text-pearl-100 lg:hidden">
-      <div className="flex h-14 items-center justify-between gap-1.5 px-3 sm:px-5">
+      <div className="flex h-14 items-center justify-between gap-1 px-2.5 sm:gap-2 sm:px-5">
         <button
           type="button"
           onClick={() => onChangeTab('home')}
           className="flex min-h-[44px] min-w-0 items-center text-left"
         >
-          <span className="truncate whitespace-nowrap font-serif text-[19px] font-medium tracking-[-0.01em] text-white sm:text-xl">
+          <span className="truncate whitespace-nowrap font-serif text-[18px] font-medium tracking-[-0.01em] text-white sm:text-xl">
             {t.appName}
           </span>
         </button>
 
         <div className="flex shrink-0 items-center gap-1">
           <div
-            className="hidden h-10 items-center gap-1 rounded border border-white/15 bg-velvet-950/50 px-2 font-mono text-xs font-medium text-white tabular-nums sm:inline-flex"
+            className="hidden h-11 items-center gap-1 rounded border border-white/15 bg-velvet-950/50 px-2 font-mono text-xs font-medium text-white tabular-nums sm:inline-flex"
             title={t.ohridTime}
           >
             <Clock className="h-3.5 w-3.5 text-brass-400" aria-hidden="true" />
@@ -83,13 +83,13 @@ export function MobileHeader({
           <div
             role="group"
             aria-label={t.langAria}
-            className="inline-flex h-10 items-center rounded border border-white/15 bg-velvet-950/50 p-0.5"
+            className="inline-flex h-11 items-center rounded border border-white/15 bg-velvet-950/50 p-0.5"
           >
             <button
               type="button"
               onClick={() => onToggleLang('en')}
               aria-pressed={lang === 'en'}
-              className={`h-full min-w-[30px] rounded px-1.5 text-xs font-semibold transition-colors ${
+              className={`h-full min-w-[36px] rounded px-2 text-xs font-semibold transition-colors ${
                 lang === 'en'
                   ? 'bg-brass-400 text-velvet-900'
                   : 'text-velvet-mist hover:text-white'
@@ -101,7 +101,7 @@ export function MobileHeader({
               type="button"
               onClick={() => onToggleLang('mk')}
               aria-pressed={lang === 'mk'}
-              className={`h-full min-w-[30px] rounded px-1.5 text-xs font-semibold transition-colors ${
+              className={`h-full min-w-[36px] rounded px-2 text-xs font-semibold transition-colors ${
                 lang === 'mk'
                   ? 'bg-brass-400 text-velvet-900'
                   : 'text-velvet-mist hover:text-white'
@@ -120,7 +120,7 @@ export function MobileHeader({
                   onClick={() => setMenuOpen((prev) => !prev)}
                   aria-expanded={menuOpen}
                   aria-label={t.accountLabel}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded border border-brass-400/60 bg-brass-400/20 font-mono text-xs font-bold text-brass-300 hover:bg-brass-400/30"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded border border-brass-400/60 bg-brass-400/20 font-mono text-xs font-bold text-brass-300 hover:bg-brass-400/30"
                 >
                   {getInitials(user.displayName)}
                 </button>
@@ -142,7 +142,7 @@ export function MobileHeader({
                         setMenuOpen(false);
                         onLogout();
                       }}
-                      className="mt-2.5 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
+                      className="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
                     >
                       <LogOut className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
                       {t.signOut}
@@ -155,7 +155,7 @@ export function MobileHeader({
                 type="button"
                 onClick={() => onOpenAuth('login')}
                 aria-label={t.signIn}
-                className="inline-flex h-10 items-center gap-1 rounded border border-brass-400/50 bg-white/[0.08] px-2.5 text-xs font-semibold text-white hover:bg-white/15"
+                className="inline-flex h-11 items-center gap-1 rounded border border-brass-400/50 bg-white/[0.08] px-2.5 text-xs font-semibold text-white hover:bg-white/15"
               >
                 <LogIn className="h-3.5 w-3.5 text-brass-300" aria-hidden="true" />
                 <span>{t.signIn}</span>
@@ -167,9 +167,10 @@ export function MobileHeader({
             type="button"
             onClick={onOpenAbout}
             aria-label={t.aboutAria}
-            className="inline-flex h-10 w-10 items-center justify-center rounded text-velvet-light hover:bg-white/10 hover:text-white"
+            title={t.emergencyGuideLabel}
+            className="inline-flex h-11 w-11 items-center justify-center rounded text-brass-300 hover:bg-white/10 hover:text-white"
           >
-            <Info className="h-[18px] w-[18px]" aria-hidden="true" />
+            <PhoneCall className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
@@ -177,7 +178,7 @@ export function MobileHeader({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label={t.refreshAria}
-            className="inline-flex h-10 w-10 items-center justify-center rounded text-velvet-light hover:bg-white/10 hover:text-white disabled:opacity-50"
+            className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-light hover:bg-white/10 hover:text-white disabled:opacity-50"
           >
             <RefreshCw
               className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-brass-400' : ''}`}

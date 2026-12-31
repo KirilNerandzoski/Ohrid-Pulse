@@ -4,6 +4,8 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  Clock,
+  PhoneCall,
   Plus,
   Share2,
   ThumbsUp,
@@ -75,8 +77,8 @@ export function HomeView({
   const [outageIndex, setOutageIndex] = useState(0);
 
   const localizedReports = useMemo(
-    () => reports.map((r) => localizeSeedReport(r, lang)),
-    [reports, lang],
+    () => reports.map((r) => localizeSeedReport(r, lang, isPreviewMode)),
+    [reports, lang, isPreviewMode],
   );
 
   const allActiveOutages = useMemo(
@@ -145,17 +147,26 @@ export function HomeView({
           <p className="mt-1 text-[13px] text-ink-600 sm:text-sm">{subtitle}</p>
         </div>
 
-        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-          <span className="border-b border-brass-500 pb-0.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-brass-700 sm:text-xs">
-            {activeSeason === 'Summer' ? t.seasonWindowSummer : t.seasonWindowWinter}
-          </span>
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="border-b border-brass-500 pb-0.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-brass-700 sm:text-xs">
+              {activeSeason === 'Summer' ? t.seasonWindowSummer : t.seasonWindowWinter}
+            </span>
+            <span
+              className="inline-flex items-center gap-1 rounded border border-pearl-400 bg-pearl-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-velvet-900 tabular-nums sm:hidden"
+              title={t.ohridTime}
+            >
+              <Clock className="h-3 w-3 text-brass-700" aria-hidden="true" />
+              {clockTime}
+            </span>
+          </div>
 
           <button
             type="button"
             onClick={onOpenNewReport}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded bg-brass-400 px-3.5 text-xs font-bold uppercase tracking-[0.07em] text-velvet-900 transition-colors hover:bg-brass-300 lg:hidden"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded bg-velvet-900 px-3.5 text-xs font-bold uppercase tracking-[0.07em] text-pearl-100 transition-colors hover:bg-velvet-800 lg:hidden"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+            <Plus className="h-4 w-4 text-brass-400" strokeWidth={2.4} aria-hidden="true" />
             {t.newReportCta}
           </button>
         </div>
@@ -191,7 +202,7 @@ export function HomeView({
                   type="button"
                   onClick={() => void onConfirmReport(currentOutage.id)}
                   disabled={isCurrentOutageConfirmed}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-2.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded border px-2.5 text-xs font-semibold transition-colors ${
                     isCurrentOutageConfirmed
                       ? 'border-garnet-200 bg-white/60 text-garnet-800'
                       : 'border-garnet-200 bg-white text-garnet-800 hover:bg-garnet-200/30'
@@ -209,6 +220,22 @@ export function HomeView({
                     ({currentOutage.confirmations || 1})
                   </span>
                 </button>
+
+                {(currentOutage.category === 'Water' || currentOutage.category === 'Power') && (
+                  <a
+                    href={
+                      currentOutage.category === 'Water'
+                        ? 'tel:+38946250122'
+                        : 'tel:+38923205000'
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-garnet-200 bg-white px-2.5 text-xs font-semibold text-garnet-800 transition-colors hover:bg-garnet-200/30"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5 text-garnet-700" aria-hidden="true" />
+                    <span>
+                      {currentOutage.category === 'Water' ? t.callVodovod : t.callEvn}
+                    </span>
+                  </a>
+                )}
 
                 <button
                   type="button"

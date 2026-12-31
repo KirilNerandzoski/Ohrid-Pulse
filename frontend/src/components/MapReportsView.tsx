@@ -21,11 +21,9 @@ import {
   List,
   Loader2,
   LocateFixed,
-  Lock,
   MapPin,
   Plus,
   Share2,
-  ShieldCheck,
   ThumbsUp,
   X,
 } from 'lucide-react';
@@ -47,9 +45,9 @@ import { StatusBadge } from './StatusBadge';
 interface MapReportsViewProps {
   reports: Report[];
   loading: boolean;
+  isPreviewMode: boolean;
   lang: Language;
   clockTime: string;
-  isAuthenticated: boolean;
   isSuperAdmin: boolean;
   confirmedIds: number[];
   focusedReportId: number | null;
@@ -61,7 +59,7 @@ interface MapReportsViewProps {
   ) => Promise<void>;
   onConfirmReport: (id: number) => Promise<void>;
   onShareReport: (report: Report) => void;
-  onRequireAuthForStatus: () => void;
+  onNotify: (message: string) => void;
   onOpenReportModal: (coords?: { lat: number; lng: number }) => void;
 }
 
@@ -263,21 +261,15 @@ function MapTapToPinHandler({
 function StatusControl({
   report,
   lang,
-  isAuthenticated,
-  isSuperAdmin,
   isSaving,
   idPrefix,
   onConfirmChange,
-  onRequireAuth,
 }: {
   report: Report;
   lang: Language;
-  isAuthenticated: boolean;
-  isSuperAdmin: boolean;
   isSaving: boolean;
   idPrefix: string;
   onConfirmChange: (id: number, nextStatus: ReportStatus, prevStatus: ReportStatus) => void;
-  onRequireAuth: () => void;
 }) {
   const t = TRANSLATIONS[lang];
   const [pendingResolve, setPendingResolve] = useState(false);
@@ -286,28 +278,6 @@ function StatusControl({
   useEffect(() => {
     setPendingResolve(false);
   }, [report.status, report.id]);
-
-  if (!isSuperAdmin) {
-    if (!isAuthenticated) {
-      return (
-        <button
-          type="button"
-          onClick={onRequireAuth}
-          className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-pearl-50 px-3 text-xs font-semibold text-velvet-900 transition-colors hover:border-velvet-900 hover:bg-white"
-        >
-          <Lock className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
-          <span>{t.signInAsAdminStatus}</span>
-        </button>
-      );
-    }
-
-    return (
-      <div className="inline-flex min-h-[38px] w-full items-center gap-1.5 rounded border border-pearl-300 bg-pearl-100 px-2.5 text-[11px] font-medium text-ink-600">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
-        <span>{t.superAdminOnlyStatus}</span>
-      </div>
-    );
-  }
 
   const handleSelect = (nextStatus: ReportStatus) => {
     if (nextStatus === report.status) return;
@@ -327,7 +297,7 @@ function StatusControl({
           value={pendingResolve ? 'Resolved' : report.status}
           disabled={isSaving}
           onChange={(e) => handleSelect(e.target.value as ReportStatus)}
-          className="h-[40px] w-full rounded border border-pearl-400 bg-white px-2.5 py-0 text-xs font-semibold leading-normal text-velvet-900 transition-colors hover:border-velvet-900 focus:border-velvet-900 focus:outline-none disabled:bg-pearl-200 disabled:text-ink-500"
+          className="min-h-[42px] w-full rounded border border-pearl-400 bg-white px-3 py-2 text-xs font-semibold leading-snug text-velvet-900 transition-colors hover:border-velvet-900 focus:border-velvet-900 focus:outline-none disabled:bg-pearl-200 disabled:text-ink-500"
         >
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -373,25 +343,21 @@ function StatusControl({
 function ReportPopupCard({
   report,
   lang,
-  isAuthenticated,
   isSuperAdmin,
   isConfirmed,
   updatingId,
   onStatusChange,
   onConfirm,
   onShare,
-  onRequireAuthForStatus,
 }: {
   report: Report;
   lang: Language;
-  isAuthenticated: boolean;
   isSuperAdmin: boolean;
   isConfirmed: boolean;
   updatingId: number | null;
   onStatusChange: (id: number, status: ReportStatus, prevStatus: ReportStatus) => void;
   onConfirm: (id: number) => void;
   onShare: (report: Report) => void;
-  onRequireAuthForStatus: () => void;
 }) {
   const t = TRANSLATIONS[lang];
   const isSaving = updatingId === report.id;
@@ -495,26 +461,33 @@ function ReportPopupCard({
       </div>
 
       <div className="mt-2.5 border-t border-pearl-300 pt-2.5">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label
-            htmlFor={`popup-status-${report.id}`}
-            className="text-[11px] font-bold uppercase tracking-[0.08em] text-brass-700"
-          >
-            {t.statusLabel}
-          </label>
+        <div className="flex items-center justify-between gap-2">
+          {isSuperAdmin ? (
+            <label
+              htmlFor={`popup-status-${report.id}`}
+              className="text-[11px] font-bold uppercase tracking-[0.08em] text-brass-700"
+            >
+              {t.statusLabel}
+            </label>
+          ) : (
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-brass-700">
+              {t.statusLabel}
+            </span>
+          )}
           <StatusBadge status={report.status} lang={lang} />
         </div>
 
-        <StatusControl
-          report={report}
-          lang={lang}
-          isAuthenticated={isAuthenticated}
-          isSuperAdmin={isSuperAdmin}
-          isSaving={isSaving}
-          idPrefix="popup-status"
-          onConfirmChange={onStatusChange}
-          onRequireAuth={onRequireAuthForStatus}
-        />
+        {isSuperAdmin && (
+          <div className="mt-2">
+            <StatusControl
+              report={report}
+              lang={lang}
+              isSaving={isSaving}
+              idPrefix="popup-status"
+              onConfirmChange={onStatusChange}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -523,9 +496,9 @@ function ReportPopupCard({
 export function MapReportsView({
   reports,
   loading,
+  isPreviewMode,
   lang,
   clockTime,
-  isAuthenticated,
   isSuperAdmin,
   confirmedIds,
   focusedReportId,
@@ -533,7 +506,7 @@ export function MapReportsView({
   onUpdateStatus,
   onConfirmReport,
   onShareReport,
-  onRequireAuthForStatus,
+  onNotify,
   onOpenReportModal,
 }: MapReportsViewProps) {
   const t = TRANSLATIONS[lang];
@@ -553,12 +526,22 @@ export function MapReportsView({
     lng: number;
   } | null>(null);
   const markerRefs = useRef<Record<number, L.Marker | null>>({});
+  const quickPinMarkerRef = useRef<L.Marker | null>(null);
 
-  // Localized copy of reports (recomputed when lang or live minute clock updates)
+  // Auto-open quick-pin popup when user taps the map
+  useEffect(() => {
+    if (!quickPinCoords) return;
+    const id = window.setTimeout(() => {
+      quickPinMarkerRef.current?.openPopup();
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [quickPinCoords]);
+
+  // Localized copy of reports (recomputed when lang or live minute clock updates; strictly guarded on preview mode)
   const localizedReports = useMemo(() => {
     void clockTime;
-    return reports.map((r) => localizeSeedReport(r, lang));
-  }, [reports, lang, clockTime]);
+    return reports.map((r) => localizeSeedReport(r, lang, isPreviewMode));
+  }, [reports, lang, clockTime, isPreviewMode]);
 
   const statusFilteredReports = useMemo(() => {
     if (!hideResolved) return localizedReports;
@@ -637,7 +620,11 @@ export function MapReportsView({
   };
 
   const handleLocateMe = () => {
-    if (!navigator.geolocation || locatingMe) return;
+    if (locatingMe) return;
+    if (!navigator.geolocation) {
+      onNotify(t.geoUnavailable);
+      return;
+    }
     setLocatingMe(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -649,6 +636,7 @@ export function MapReportsView({
       },
       () => {
         setLocatingMe(false);
+        onNotify(t.geoDenied);
       },
       { enableHighAccuracy: true, timeout: 8000 },
     );
@@ -785,7 +773,7 @@ export function MapReportsView({
 
             {positionedPins.map(({ report, displayLat, displayLng }) => (
               <Marker
-                key={`${report.id}-${report.status}-${report.confirmations}`}
+                key={`${report.id}-${report.status}-${report.confirmations}-${lang}`}
                 position={[displayLat, displayLng]}
                 icon={createMarkerIcon(report.reportType, report.status)}
                 title={report.title}
@@ -798,14 +786,12 @@ export function MapReportsView({
                   <ReportPopupCard
                     report={report}
                     lang={lang}
-                    isAuthenticated={isAuthenticated}
                     isSuperAdmin={isSuperAdmin}
                     isConfirmed={confirmedIds.includes(report.id)}
                     updatingId={updatingId}
                     onStatusChange={handleStatusChange}
                     onConfirm={(id) => void onConfirmReport(id)}
                     onShare={onShareReport}
-                    onRequireAuthForStatus={onRequireAuthForStatus}
                   />
                 </Popup>
               </Marker>
@@ -815,6 +801,9 @@ export function MapReportsView({
               <Marker
                 position={[quickPinCoords.lat, quickPinCoords.lng]}
                 icon={createQuickPinIcon()}
+                ref={(instance) => {
+                  quickPinMarkerRef.current = instance;
+                }}
               >
                 <Popup
                   eventHandlers={{
@@ -899,7 +888,7 @@ export function MapReportsView({
         {showListDrawer && (
           <aside
             aria-label={t.allReportsTitle}
-            className="absolute inset-y-0 right-0 z-[700] flex w-full max-w-sm flex-col border-l border-pearl-300 bg-pearl-100 shadow-xl md:static md:w-80 md:shadow-none lg:w-96"
+            className="absolute inset-y-0 right-0 z-[700] flex w-full flex-col border-l border-pearl-300 bg-pearl-100 shadow-xl md:static md:w-80 md:shadow-none lg:w-96"
           >
             <div className="flex items-center justify-between border-b border-pearl-300 bg-pearl-50 px-4 py-3">
               <div>
@@ -934,11 +923,14 @@ export function MapReportsView({
                   return (
                     <div key={report.id} className="space-y-2.5 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <CategoryBadge
-                          reportType={report.reportType}
-                          category={report.category}
-                          lang={lang}
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CategoryBadge
+                            reportType={report.reportType}
+                            category={report.category}
+                            lang={lang}
+                          />
+                          <StatusBadge status={report.status} lang={lang} />
+                        </div>
                         <span className="font-mono text-xs text-ink-500">
                           {formatRelativeTime(report.createdAt, lang)}
                         </span>
@@ -998,18 +990,17 @@ export function MapReportsView({
                       </div>
 
                       <div className="flex items-start justify-between gap-2 pt-1">
-                        <div className="min-w-[140px] flex-1">
-                          <StatusControl
-                            report={report}
-                            lang={lang}
-                            isAuthenticated={isAuthenticated}
-                            isSuperAdmin={isSuperAdmin}
-                            isSaving={updatingId === report.id}
-                            idPrefix="drawer-status"
-                            onConfirmChange={handleStatusChange}
-                            onRequireAuth={onRequireAuthForStatus}
-                          />
-                        </div>
+                        {isSuperAdmin && (
+                          <div className="min-w-[140px] flex-1">
+                            <StatusControl
+                              report={report}
+                              lang={lang}
+                              isSaving={updatingId === report.id}
+                              idPrefix="drawer-status"
+                              onConfirmChange={handleStatusChange}
+                            />
+                          </div>
+                        )}
 
                         {report.lat !== null && report.lng !== null ? (
                           <button
@@ -1026,7 +1017,7 @@ export function MapReportsView({
                                 setShowListDrawer(false);
                               }
                             }}
-                            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
+                            className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
                           >
                             <MapPin
                               className="h-3.5 w-3.5 text-brass-700"

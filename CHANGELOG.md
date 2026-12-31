@@ -4,6 +4,17 @@ All notable updates to **Ohrid Pulse** are documented here.
 
 ---
 
+## [v1.6.1] — Impeccable Audit Polish Pass (2026-12-31)
+
+Resolves all P0, P1, and high-impact P2 findings from the dual-agent Impeccable v1.6 audit:
+
+- **Live Macedonian Data Safety (`previewSeed.ts`):** Guarded `localizeSeedReport` strictly on `isPreviewMode` and exact seed title match so live PostgreSQL reports #1–#6 are never overwritten in `МК`.
+- **Clean Citizen vs. Super Admin Map UI (`MapReportsView.tsx`):** Added `<StatusBadge />` to every Map List Drawer row; removed `"Super Admin"` lock clutter from regular citizen cards (status `<select>` renders only for signed-in Super Admins); fixed `<select>` vertical centering; auto-opened tap-to-pin popups; localized Leaflet marker `aria-label`/`title` live on `EN ↔ МК` switches; removed the `7px` mobile drawer left sliver; added GPS error toast feedback.
+- **Emergency Access & Mobile Clock (`HomeView.tsx`, `TransitView.tsx`, `SidebarRail.tsx`, `MobileHeader.tsx`):** Added one-tap `Call JP Vodovod` / `Call EVN Power` `tel:` links directly inside Water/Power outage alerts, replaced the unlabeled `(i)` button with clearly labeled `Emergency & Guide` (`112`), surfaced the live Ohrid clock pill on `<640px` Home & Transit views, restored Midnight Velvet styling for the mobile Home CTA, and raised mobile header touch targets (`>=36–44px`).
+- **Tokens, Modals, Toasts & Deep Links (`tailwind.config.js`, `AuthModal.tsx`, `ReportModal.tsx`, `DelayReportModal.tsx`, `App.tsx`, `useReports.ts`, `sw.js`):** Added missing `brass.50`/`brass.100` tokens; made `AuthModal` and `DelayReportModal` internally scrollable (`max-h-[88dvh]`) with top-to-bottom field validation and Macedonian error mapping; removed `capture="environment"` so mobile users can choose gallery photos; preserved report drafts on `401` re-auth; prioritized offline/sample notices on the top strip; scoped `confirmedIds` per user ID; moved mobile toasts to `top-16` (clear of `+ File Report` FAB) with hover/focus pause and close button; added cross-season `&season=` support and URL cleanup for shared deep links; bumped `sw.js` cache to `v1.6`.
+
+---
+
 ## [v1.6.0] — Resident Accounts, Read-Only Guest Mode & Super Admin RBAC (2026-12-31)
 
 Introduces account-gated writes and role-based access control to prevent database spam while keeping all civic schedules, map pins, and reports open to read without signing in.

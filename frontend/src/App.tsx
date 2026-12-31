@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Lock, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock, RefreshCw, RotateCcw, WifiOff, X } from 'lucide-react';
 import { ApiError } from './api/client';
 import { AuthModal } from './components/AuthModal';
 import { BottomNav } from './components/BottomNav';
@@ -47,25 +47,41 @@ function readInitialDeepLink(): {
   tab: TabId;
   reportId: number | null;
   routeId: number | null;
+  season: ActiveSeason | null;
 } {
   try {
     const params = new URLSearchParams(window.location.search);
     const reportParam = params.get('report');
     const routeParam = params.get('route');
+    const seasonParam = params.get('season');
+    const parsedSeason: ActiveSeason | null =
+      seasonParam === 'Winter' || seasonParam === 'Summer' ? seasonParam : null;
+
     if (reportParam && /^\d+$/.test(reportParam)) {
-      return { tab: 'map', reportId: Number(reportParam), routeId: null };
+      return { tab: 'map', reportId: Number(reportParam), routeId: null, season: parsedSeason };
     }
     if (routeParam && /^\d+$/.test(routeParam)) {
-      return { tab: 'transit', reportId: null, routeId: Number(routeParam) };
+      return { tab: 'transit', reportId: null, routeId: Number(routeParam), season: parsedSeason };
     }
   } catch {
     // Ignore URL parse errors
   }
-  return { tab: 'home', reportId: null, routeId: null };
+  return { tab: 'home', reportId: null, routeId: null, season: null };
+}
+
+function clearDeepLinkParams(): void {
+  try {
+    if (window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  } catch {
+    // Ignore history API restrictions
+  }
 }
 
 interface ToastState {
   message: string;
+  durationMs: number;
   undo?: { reportId: number; previousStatus: ReportStatus };
 }
 
@@ -73,8 +89,8 @@ export default function App() {
   const initialLink = useMemo(() => readInitialDeepLink(), []);
   const [lang, setLang] = useState<Language>(() => readInitialLanguage());
   const [activeTab, setActiveTab] = useState<TabId>(initialLink.tab);
-  const [selectedSeason, setSelectedSeason] = useState<ActiveSeason>(() =>
-    getCurrentSkopjeSeason(),
+  const [selectedSeason, setSelectedSeason] = useState<ActiveSeason>(
+    () => initialLink.season ?? getCurrentSkopjeSeason(),
   );
   const [dismissedOutageIds, setDismissedOutageIds] = useState<number[]>([]);
   const [focusedReportId, setFocusedReportId] = useState<number | null>(
@@ -142,18 +158,59 @@ export default function App() {
     addReport,
     changeStatus,
     confirmReport,
-  } = useReports();
+  } = useReports(undefined, user?.id ?? null);
 
-  const showToast = useCallback((next: ToastState, durationMs = 4500) => {
+  const clearToastTimer = useCallback(() => {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
-    }
-    setToast(next);
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
       toastTimerRef.current = null;
-    }, durationMs);
+    }
   }, []);
+
+  const scheduleToastDismiss = useCallback(
+    (durationMs: number) => {
+      clearToastTimer();
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, durationMs);
+    },
+    [clearToastTimer],
+  );
+
+  const showToast = useCallback(
+    (next: Omit<ToastState, 'durationMs'>, durationMs = 4500) => {
+      setToast({ ...next, durationMs });
+      scheduleToastDismiss(durationMs);
+    },
+    [scheduleToastDismiss],
+  );
+
+  const dismissToast = useCallback(() => {
+    clearToastTimer();
+    setToast(null);
+  }, [clearToastTimer]);
+
+  // Notify if an initial deep-link ID does not exist after data finishes loading
+  useEffect(() => {
+    if (initialLink.reportId && !reportsLoading && reports.length > 0) {
+      if (!reports.some((r) => r.id === initialLink.reportId)) {
+        setFocusedReportId(null);
+        clearDeepLinkParams();
+        showToast({ message: t.deepLinkNotFound }, 4000);
+      }
+    }
+  }, [initialLink.reportId, reportsLoading, reports, showToast, t.deepLinkNotFound]);
+
+  useEffect(() => {
+    if (initialLink.routeId && !routesLoading && routes.length > 0) {
+      if (!routes.some((r) => r.id === initialLink.routeId)) {
+        setFocusedRouteId(null);
+        clearDeepLinkParams();
+        showToast({ message: t.deepLinkNotFound }, 4000);
+      }
+    }
+  }, [initialLink.routeId, routesLoading, routes, showToast, t.deepLinkNotFound]);
 
   const openAuthModal = useCallback(
     (mode: AuthMode = 'login', reason: string | null = null, onAfterAuth?: () => void) => {
@@ -268,7 +325,11 @@ export default function App() {
     (route: BusRoute) => {
       const origin = localizePlaceName(route.origin, lang);
       const dest = localizePlaceName(route.destination, lang);
-      const url = `${window.location.origin}${window.location.pathname}?route=${route.id}`;
+      const seasonQuery =
+        route.season === 'Winter' || route.season === 'Summer'
+          ? `&season=${route.season}`
+          : '';
+      const url = `${window.location.origin}${window.location.pathname}?route=${route.id}${seasonQuery}`;
       void shareUrl(t.appName, `${origin} → ${dest} (${t.navTransit})`, url);
     },
     [shareUrl, t.appName, t.navTransit, lang],
@@ -289,7 +350,14 @@ export default function App() {
         })();
       });
     },
-    [requireAuth, confirmReport, showToast, t.authReasonConfirm, t.toastConfirmed, handleUnauthorizedError],
+    [
+      requireAuth,
+      confirmReport,
+      showToast,
+      t.authReasonConfirm,
+      t.toastConfirmed,
+      handleUnauthorizedError,
+    ],
   );
 
   const handleRefreshAll = useCallback(() => {
@@ -342,14 +410,21 @@ export default function App() {
           setActiveTab('map');
         }
       } catch (err) {
+        // Keep ReportModal mounted underneath AuthModal so user's draft is preserved
         if (handleUnauthorizedError(err, t.authReasonReport)) {
-          setReportModalOpen(false);
-          return;
+          throw new Error(t.authReasonReport);
         }
         throw err;
       }
     },
-    [addReport, user?.displayName, showToast, t.toastReportCreated, t.authReasonReport, handleUnauthorizedError],
+    [
+      addReport,
+      user?.displayName,
+      showToast,
+      t.toastReportCreated,
+      t.authReasonReport,
+      handleUnauthorizedError,
+    ],
   );
 
   const handleCreateDelay = useCallback(
@@ -358,14 +433,21 @@ export default function App() {
         await addReport(payload, user?.displayName);
         showToast({ message: t.toastDelayCreated });
       } catch (err) {
+        // Keep DelayReportModal mounted underneath AuthModal so rider notes are preserved
         if (handleUnauthorizedError(err, t.authReasonDelay)) {
-          setDelayRoute(null);
-          return;
+          throw new Error(t.authReasonDelay);
         }
         throw err;
       }
     },
-    [addReport, user?.displayName, showToast, t.toastDelayCreated, t.authReasonDelay, handleUnauthorizedError],
+    [
+      addReport,
+      user?.displayName,
+      showToast,
+      t.toastDelayCreated,
+      t.authReasonDelay,
+      handleUnauthorizedError,
+    ],
   );
 
   const handleUpdateStatus = useCallback(
@@ -395,20 +477,38 @@ export default function App() {
         handleUnauthorizedError(err, t.authReasonStatus);
       }
     },
-    [isAuthenticated, isSuperAdmin, openAuthModal, changeStatus, showToast, t, lang, handleUnauthorizedError],
+    [
+      isAuthenticated,
+      isSuperAdmin,
+      openAuthModal,
+      changeStatus,
+      showToast,
+      t,
+      lang,
+      handleUnauthorizedError,
+    ],
   );
 
   const handleUndoStatus = useCallback(async () => {
     if (!toast?.undo || !isSuperAdmin) return;
     const { reportId, previousStatus } = toast.undo;
-    setToast(null);
+    dismissToast();
     try {
       await changeStatus(reportId, previousStatus);
       showToast({ message: t.toastUndone }, 2800);
     } catch (err) {
       handleUnauthorizedError(err, t.authReasonStatus);
     }
-  }, [toast, isSuperAdmin, changeStatus, showToast, t.toastUndone, t.authReasonStatus, handleUnauthorizedError]);
+  }, [
+    toast,
+    isSuperAdmin,
+    dismissToast,
+    changeStatus,
+    showToast,
+    t.toastUndone,
+    t.authReasonStatus,
+    handleUnauthorizedError,
+  ]);
 
   const activeReportCount = useMemo(
     () => reports.filter((r) => r.status !== 'Resolved').length,
@@ -420,6 +520,7 @@ export default function App() {
   );
   const isPreviewMode = routesPreview || reportsPreview;
   const isRefreshing = routesRefreshing || reportsRefreshing;
+  const hasOfflineNotice = Boolean(offlineCacheTime || isPreviewMode);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-pearl-100 text-velvet-900 lg:flex-row">
@@ -459,40 +560,41 @@ export default function App() {
 
       {/* Main Luminous Pearl-Ivory Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Single Compact Status Strip (Guest read-only notice or Offline cache/preview notice) */}
-        {apiErrors.length === 0 && (!isAuthenticated || offlineCacheTime || isPreviewMode) && (
+        {/* System Notice Strip: always prioritize Offline/Sample disclosure; show Guest hint when online */}
+        {apiErrors.length === 0 && (hasOfflineNotice || !isAuthenticated) && (
           <div className="shrink-0 border-b border-pearl-300 bg-pearl-100 px-4 py-1 text-xs text-ink-600 lg:px-12">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium">
-                {!isAuthenticated ? (
-                  <>
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
-                    <span className="truncate">{t.guestBannerHint}</span>
-                  </>
-                ) : offlineCacheTime ? (
+                {offlineCacheTime ? (
                   <>
                     <WifiOff className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
                     <span className="truncate">{t.cachedOfflineNotice(offlineCacheTime)}</span>
                   </>
-                ) : (
+                ) : isPreviewMode ? (
                   <span className="truncate">{t.previewNotice}</span>
+                ) : (
+                  <>
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+                    <span className="truncate">{t.guestBannerHint}</span>
+                  </>
                 )}
               </span>
 
               <div className="flex shrink-0 items-center gap-3">
-                {!isAuthenticated ? (
+                {!isAuthenticated && (
                   <button
                     type="button"
                     onClick={() => openAuthModal('register')}
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
+                    className="inline-flex min-h-[40px] shrink-0 items-center font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
                   >
                     {t.createAccount}
                   </button>
-                ) : (
+                )}
+                {hasOfflineNotice && (
                   <button
                     type="button"
                     onClick={handleRefreshAll}
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     {t.reconnect}
@@ -569,10 +671,14 @@ export default function App() {
               routes={routes}
               reports={reports}
               loading={routesLoading}
+              isPreviewMode={isPreviewMode}
               clockTime={clockTime}
               lang={lang}
               focusedRouteId={focusedRouteId}
-              onClearFocusedRoute={() => setFocusedRouteId(null)}
+              onClearFocusedRoute={() => {
+                setFocusedRouteId(null);
+                clearDeepLinkParams();
+              }}
               onReportDelay={handleOpenDelayModal}
               onShareRoute={handleShareRoute}
               onInspectDelayReport={handleOpenReportOnMap}
@@ -583,17 +689,20 @@ export default function App() {
             <MapReportsView
               reports={reports}
               loading={reportsLoading}
+              isPreviewMode={isPreviewMode}
               lang={lang}
               clockTime={clockTime}
-              isAuthenticated={isAuthenticated}
               isSuperAdmin={isSuperAdmin}
               confirmedIds={confirmedIds}
               focusedReportId={focusedReportId}
-              onClearFocus={() => setFocusedReportId(null)}
+              onClearFocus={() => {
+                setFocusedReportId(null);
+                clearDeepLinkParams();
+              }}
               onUpdateStatus={handleUpdateStatus}
               onConfirmReport={handleConfirmReport}
               onShareReport={handleShareReport}
-              onRequireAuthForStatus={() => openAuthModal('login', t.authReasonStatus)}
+              onNotify={(message) => showToast({ message }, 4000)}
               onOpenReportModal={handleOpenReportModal}
             />
           )}
@@ -606,20 +715,6 @@ export default function App() {
         onChangeTab={setActiveTab}
         activeReportCount={activeReportCount}
         lang={lang}
-      />
-
-      <AuthModal
-        isOpen={authModalOpen}
-        initialMode={authModalMode}
-        reasonMessage={authReason}
-        lang={lang}
-        onClose={() => {
-          setAuthModalOpen(false);
-          setAuthReason(null);
-          pendingActionRef.current = null;
-        }}
-        onLogin={handleLogin}
-        onRegister={handleRegister}
       />
 
       <ReportModal
@@ -638,6 +733,20 @@ export default function App() {
         onSubmit={handleCreateDelay}
       />
 
+      <AuthModal
+        isOpen={authModalOpen}
+        initialMode={authModalMode}
+        reasonMessage={authReason}
+        lang={lang}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthReason(null);
+          pendingActionRef.current = null;
+        }}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
+      />
+
       <CivicInfoModal
         isOpen={aboutOpen}
         lang={lang}
@@ -648,7 +757,11 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-[1100] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded border border-brass-500/70 bg-velvet-900 px-4 py-2 text-xs font-semibold text-pearl-100 shadow-xl lg:bottom-6"
+          onMouseEnter={clearToastTimer}
+          onMouseLeave={() => scheduleToastDismiss(toast.durationMs)}
+          onFocus={clearToastTimer}
+          onBlur={() => scheduleToastDismiss(toast.durationMs)}
+          className="fixed left-1/2 top-16 z-[1100] flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded border border-brass-500/70 bg-velvet-900 py-1.5 pl-3.5 pr-1.5 text-xs font-semibold text-pearl-100 shadow-xl lg:bottom-6 lg:top-auto"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-brass-400" aria-hidden="true" />
           <span className="truncate">{toast.message}</span>
@@ -656,12 +769,20 @@ export default function App() {
             <button
               type="button"
               onClick={handleUndoStatus}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded bg-white/15 px-2.5 text-xs font-semibold text-white hover:bg-white/25"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {t.undo}
             </button>
           )}
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label={t.dismissNotification}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-velvet-mist hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>

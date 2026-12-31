@@ -19,6 +19,8 @@ export default {
           light: '#D8E2EC',
         },
         brass: {
+          50: '#FBF6EA',
+          100: '#F4E9CE',
           300: '#E2C686',
           400: '#D4B26A',
           500: '#C5A257',

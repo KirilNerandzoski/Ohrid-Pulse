@@ -14,6 +14,8 @@ interface AuthModalProps {
   onRegister: (payload: RegisterPayload) => Promise<void>;
 }
 
+type InvalidField = 'displayName' | 'email' | 'password' | null;
+
 export function AuthModal({
   isOpen,
   initialMode = 'login',
@@ -25,7 +27,9 @@ export function AuthModal({
 }: AuthModalProps) {
   const t = TRANSLATIONS[lang];
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const firstInputRef = useRef<HTMLInputElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -35,6 +39,7 @@ export function AuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<InvalidField>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,9 +50,14 @@ export function AuthModal({
     setPassword('');
     setShowPassword(false);
     setFieldError(null);
+    setInvalidField(null);
 
     const frame = window.requestAnimationFrame(() => {
-      firstInputRef.current?.focus();
+      if (initialMode === 'register') {
+        nameInputRef.current?.focus();
+      } else {
+        emailInputRef.current?.focus();
+      }
     });
     return () => {
       window.cancelAnimationFrame(frame);
@@ -88,33 +98,58 @@ export function AuthModal({
   const handleModeSwitch = (nextMode: AuthMode) => {
     setMode(nextMode);
     setFieldError(null);
+    setInvalidField(null);
     window.requestAnimationFrame(() => {
-      firstInputRef.current?.focus();
+      if (nextMode === 'register') {
+        nameInputRef.current?.focus();
+      } else {
+        emailInputRef.current?.focus();
+      }
     });
+  };
+
+  const localizeAuthError = (rawMessage: string): string => {
+    const lower = rawMessage.toLowerCase();
+    if (lower.includes('already exists')) return t.authEmailTakenError;
+    if (lower.includes('invalid email or password')) return t.authInvalidCredentialsError;
+    return rawMessage || t.authFailedFallback;
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFieldError(null);
+    setInvalidField(null);
 
-    const trimmedEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setFieldError(t.authEmailError);
-      return;
-    }
-
+    // Validate strictly in top-to-bottom DOM order
     if (mode === 'register') {
       const trimmedName = displayName.trim();
       if (trimmedName.length < 2) {
         setFieldError(t.authNameError);
+        setInvalidField('displayName');
+        nameInputRef.current?.focus();
         return;
       }
-      if (password.length < 8) {
-        setFieldError(t.authPasswordError);
-        return;
-      }
-    } else if (password.length === 0) {
+    }
+
+    const trimmedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setFieldError(t.authEmailError);
+      setInvalidField('email');
+      emailInputRef.current?.focus();
+      return;
+    }
+
+    if (mode === 'register' && password.length < 8) {
       setFieldError(t.authPasswordError);
+      setInvalidField('password');
+      passwordInputRef.current?.focus();
+      return;
+    }
+
+    if (mode === 'login' && password.length === 0) {
+      setFieldError(t.authLoginPasswordRequired);
+      setInvalidField('password');
+      passwordInputRef.current?.focus();
       return;
     }
 
@@ -133,7 +168,8 @@ export function AuthModal({
         });
       }
     } catch (err) {
-      setFieldError(err instanceof Error ? err.message : t.authFailedFallback);
+      const message = err instanceof Error ? localizeAuthError(err.message) : t.authFailedFallback;
+      setFieldError(message);
     } finally {
       setSubmitting(false);
     }
@@ -151,10 +187,10 @@ export function AuthModal({
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-md overflow-hidden rounded-t-lg border border-brass-600/60 bg-pearl-100 shadow-2xl sm:rounded-md"
+        className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-lg border border-brass-600/60 bg-pearl-100 shadow-2xl sm:rounded-md"
       >
         {/* Midnight Velvet Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-brass-600/70 bg-velvet-900 px-5 py-4 text-pearl-100">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-brass-600/70 bg-velvet-900 px-5 py-4 text-pearl-100">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded border border-white/15 bg-white/10 text-brass-400">
               <Lock className="h-4 w-4" aria-hidden="true" />
@@ -181,13 +217,13 @@ export function AuthModal({
         </div>
 
         {/* Mode Switcher */}
-        <div className="border-b border-pearl-300 bg-pearl-50 px-5 py-3">
+        <div className="shrink-0 border-b border-pearl-300 bg-pearl-50 px-5 py-3">
           <div className="grid grid-cols-2 gap-1 rounded border border-pearl-400 bg-pearl-200/70 p-1">
             <button
               type="button"
               onClick={() => handleModeSwitch('login')}
               aria-pressed={mode === 'login'}
-              className={`min-h-[40px] rounded text-xs font-semibold transition-colors ${
+              className={`min-h-[42px] rounded text-xs font-semibold transition-colors ${
                 mode === 'login'
                   ? 'bg-velvet-900 text-white shadow-sm'
                   : 'text-ink-700 hover:text-velvet-900'
@@ -199,7 +235,7 @@ export function AuthModal({
               type="button"
               onClick={() => handleModeSwitch('register')}
               aria-pressed={mode === 'register'}
-              className={`min-h-[40px] rounded text-xs font-semibold transition-colors ${
+              className={`min-h-[42px] rounded text-xs font-semibold transition-colors ${
                 mode === 'register'
                   ? 'bg-velvet-900 text-white shadow-sm'
                   : 'text-ink-700 hover:text-velvet-900'
@@ -210,9 +246,9 @@ export function AuthModal({
           </div>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4 p-5">
+        <form noValidate onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-5">
           {reasonMessage && (
-            <div className="flex items-start gap-2 rounded border border-brass-500/50 bg-brass-50 px-3.5 py-2.5 text-xs font-medium text-velvet-900">
+            <div className="flex items-start gap-2 rounded border border-brass-500/60 bg-brass-50 px-3.5 py-2.5 text-xs font-medium text-velvet-900">
               <ShieldCheck
                 className="mt-0.5 h-4 w-4 shrink-0 text-brass-700"
                 aria-hidden="true"
@@ -223,6 +259,7 @@ export function AuthModal({
 
           {fieldError && (
             <div
+              id="auth-form-error"
               role="alert"
               className="rounded border border-garnet-200 bg-garnet-50 px-3.5 py-2.5 text-xs font-semibold text-garnet-800"
             >
@@ -239,18 +276,27 @@ export function AuthModal({
                 {t.authDisplayNameField} <span className="text-garnet-700">*</span>
               </label>
               <input
-                ref={firstInputRef}
+                ref={nameInputRef}
                 id="auth-display-name"
                 type="text"
                 autoComplete="name"
                 maxLength={80}
                 value={displayName}
+                aria-invalid={invalidField === 'displayName'}
+                aria-describedby={invalidField === 'displayName' ? 'auth-form-error' : undefined}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
-                  if (fieldError) setFieldError(null);
+                  if (fieldError) {
+                    setFieldError(null);
+                    setInvalidField(null);
+                  }
                 }}
                 placeholder={t.authDisplayNamePlaceholder}
-                className="min-h-[44px] w-full rounded border border-pearl-400 bg-white px-3 text-sm text-velvet-900 placeholder:text-ink-500 focus:border-velvet-900 focus:outline-none"
+                className={`min-h-[44px] w-full rounded border bg-white px-3 text-sm text-velvet-900 placeholder:text-ink-500 focus:outline-none ${
+                  invalidField === 'displayName'
+                    ? 'border-garnet-700 focus:border-garnet-700'
+                    : 'border-pearl-400 focus:border-velvet-900'
+                }`}
               />
             </div>
           )}
@@ -263,18 +309,27 @@ export function AuthModal({
               {t.authEmailField} <span className="text-garnet-700">*</span>
             </label>
             <input
-              ref={mode === 'login' ? firstInputRef : undefined}
+              ref={emailInputRef}
               id="auth-email"
               type="email"
               autoComplete="email"
               maxLength={255}
               value={email}
+              aria-invalid={invalidField === 'email'}
+              aria-describedby={invalidField === 'email' ? 'auth-form-error' : undefined}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (fieldError) setFieldError(null);
+                if (fieldError) {
+                  setFieldError(null);
+                  setInvalidField(null);
+                }
               }}
               placeholder={t.authEmailPlaceholder}
-              className="min-h-[44px] w-full rounded border border-pearl-400 bg-white px-3 text-sm text-velvet-900 placeholder:text-ink-500 focus:border-velvet-900 focus:outline-none"
+              className={`min-h-[44px] w-full rounded border bg-white px-3 text-sm text-velvet-900 placeholder:text-ink-500 focus:outline-none ${
+                invalidField === 'email'
+                  ? 'border-garnet-700 focus:border-garnet-700'
+                  : 'border-pearl-400 focus:border-velvet-900'
+              }`}
             />
           </div>
 
@@ -287,23 +342,33 @@ export function AuthModal({
             </label>
             <div className="relative">
               <input
+                ref={passwordInputRef}
                 id="auth-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 maxLength={128}
                 value={password}
+                aria-invalid={invalidField === 'password'}
+                aria-describedby={invalidField === 'password' ? 'auth-form-error' : undefined}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  if (fieldError) setFieldError(null);
+                  if (fieldError) {
+                    setFieldError(null);
+                    setInvalidField(null);
+                  }
                 }}
                 placeholder={t.authPasswordPlaceholder}
-                className="min-h-[44px] w-full rounded border border-pearl-400 bg-white pl-3 pr-11 text-sm text-velvet-900 placeholder:text-ink-500 focus:border-velvet-900 focus:outline-none"
+                className={`min-h-[44px] w-full rounded border bg-white pl-3 pr-12 text-sm text-velvet-900 placeholder:text-ink-500 focus:outline-none ${
+                  invalidField === 'password'
+                    ? 'border-garnet-700 focus:border-garnet-700'
+                    : 'border-pearl-400 focus:border-velvet-900'
+                }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? t.authHidePassword : t.authShowPassword}
-                className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded text-ink-500 hover:bg-pearl-200 hover:text-velvet-900"
+                className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded text-ink-500 hover:bg-pearl-200 hover:text-velvet-900"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -335,7 +400,7 @@ export function AuthModal({
             <button
               type="button"
               onClick={() => handleModeSwitch(mode === 'login' ? 'register' : 'login')}
-              className="min-h-[40px] text-xs font-semibold text-velvet-900 underline decoration-brass-500 underline-offset-4 hover:text-brass-800"
+              className="min-h-[44px] text-xs font-semibold text-velvet-900 underline decoration-brass-500 underline-offset-4 hover:text-brass-800"
             >
               {mode === 'login' ? t.authSwitchToRegister : t.authSwitchToLogin}
             </button>

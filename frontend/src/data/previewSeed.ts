@@ -218,43 +218,56 @@ export function getPreviewRoutes(season: Season): BusRoute[] {
     .sort((a, b) => (a.minutesUntilNext ?? 9999) - (b.minutesUntilNext ?? 9999));
 }
 
-const MK_REPORT_OVERRIDES: Record<number, { title: string; description: string }> = {
+const MK_REPORT_OVERRIDES: Record<
+  number,
+  { sourceTitle: string; title: string; description: string }
+> = {
   1: {
+    sourceTitle: 'Water outage on Blvd. Turisticka',
     title: 'Прекин на вода на Бул. Туристичка',
     description:
-      'Целосен прекин на водоснабдувањето во зградите кај кружниот тек на Бул. Туристичка од 14:00. Екипи се забележани кај главниот вентил.',
+      'Целосен прекин на водоснабдувањето кај кружниот тек на Бул. Туристичка од 14:00 часот. Екипи се на терен кај главниот вентил.',
   },
   2: {
+    sourceTitle: 'Ohrid → Struga departure delayed by 15 min',
     title: 'Автобусот Охрид → Струга доцни 15 мин',
     description:
       'Автобусот е задржан во густ сообраќај кај крстосницата Подмоље. Патниците на Главната станица се известени за доцнење од 15 минути.',
   },
   3: {
+    sourceTitle: 'Deep pothole on cobblestone approach to Upper Gate',
     title: 'Длабока ударна дупка пред Горна Порта',
     description:
       'Широка дупка полна со вода на калдрмата пред влезот кај Горна Порта во Стар Град. Опасна за велосипедисти и пониски возила.',
   },
   4: {
+    sourceTitle: 'Three streetlights out along Kej Makedonija',
     title: 'Три изгаснати светилки на Кеј Македонија',
     description:
       'Темен дел долж крајбрежното шеталиште меѓу пристаништето и градскиот парк. Отежнато движење во вечерните часови.',
   },
   5: {
+    sourceTitle: 'Pack of stray dogs near Ohrid Green Market',
     title: 'Група бездомни кучиња кај Зелен Пазар',
     description:
       'Пет до шест бездомни кучиња се собираат околу јужниот влез на Зелениот Пазар и лаат по минувачи и доставни возила.',
   },
   6: {
+    sourceTitle: 'Overflowing waste containers at Biljanini Izvori',
     title: 'Преполни контејнери кај Билјанини Извори',
     description:
       'Јавните контејнери кај паркингот на Билјанини Извори се преполни два дена и ветерот разнесува отпад.',
   },
 };
 
-export function localizeSeedReport(report: Report, lang: Language): Report {
-  if (lang !== 'mk') return report;
+export function localizeSeedReport(
+  report: Report,
+  lang: Language,
+  isPreviewMode = false,
+): Report {
+  if (!isPreviewMode || lang !== 'mk') return report;
   const mk = MK_REPORT_OVERRIDES[report.id];
-  if (!mk) return report;
+  if (!mk || report.title !== mk.sourceTitle) return report;
   return { ...report, title: mk.title, description: mk.description };
 }
 
@@ -267,7 +280,7 @@ export function getPreviewReports(): Report[] {
       category: 'Water',
       title: 'Water outage on Blvd. Turisticka',
       description:
-        'Complete water cut affecting residential buildings near the Blvd. Turisticka roundabout since 14:00. Crews were spotted near the main valve.',
+        'Complete water cut affecting residential buildings near the Blvd. Turisticka roundabout — crews spotted at the main valve.',
       lat: 41.1195,
       lng: 20.8075,
       routeId: null,

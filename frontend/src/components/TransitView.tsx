@@ -41,6 +41,7 @@ interface TransitViewProps {
   routes: BusRoute[];
   reports: Report[];
   loading: boolean;
+  isPreviewMode: boolean;
   clockTime: string;
   lang: Language;
   focusedRouteId: number | null;
@@ -73,6 +74,7 @@ export function TransitView({
   routes,
   reports,
   loading,
+  isPreviewMode,
   clockTime,
   lang,
   focusedRouteId,
@@ -94,8 +96,8 @@ export function TransitView({
   );
 
   const localizedReports = useMemo(
-    () => reports.map((r) => localizeSeedReport(r, lang)),
-    [reports, lang],
+    () => reports.map((r) => localizeSeedReport(r, lang, isPreviewMode)),
+    [reports, lang, isPreviewMode],
   );
 
   const isSunday = isSundayInSkopje();
@@ -167,9 +169,18 @@ export function TransitView({
       {/* Editorial Title + Season & Direction Controls */}
       <div className="flex flex-col gap-4 border-b border-pearl-300 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-serif text-[32px] font-normal leading-[1.06] tracking-[-0.02em] text-velvet-900 sm:text-[42px]">
-            {t.transitTitle}
-          </h1>
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="font-serif text-[32px] font-normal leading-[1.06] tracking-[-0.02em] text-velvet-900 sm:text-[42px]">
+              {t.transitTitle}
+            </h1>
+            <span
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-pearl-400 bg-pearl-50 px-2 py-1 font-mono text-[11px] font-semibold text-velvet-900 tabular-nums sm:hidden"
+              title={t.ohridTime}
+            >
+              <Clock className="h-3 w-3 text-brass-700" aria-hidden="true" />
+              {clockTime}
+            </span>
+          </div>
           <p className="mt-1.5 text-sm text-ink-600">{t.transitSubtitle}</p>
         </div>
 
@@ -485,6 +496,12 @@ export function TransitView({
                                     }`}
                                   >
                                     {timeStr}
+                                    {isNext && (
+                                      <span className="sr-only"> ({t.nextBusSr})</span>
+                                    )}
+                                    {!isNext && hasPassedToday && (
+                                      <span className="sr-only"> ({t.departedSr})</span>
+                                    )}
                                   </span>
                                 );
                               })}

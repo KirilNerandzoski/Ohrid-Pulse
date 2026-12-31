@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'ohrid-pulse-shell-v1.5';
-const API_CACHE = 'ohrid-pulse-api-v1.5';
+const SHELL_CACHE = 'ohrid-pulse-shell-v1.6';
+const API_CACHE = 'ohrid-pulse-api-v1.6';
 
 const PRECACHE_ASSETS = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
 

@@ -9,11 +9,12 @@ import {
 import { getPreviewReports, getPreviewRoutes } from '../data/previewSeed';
 import type { CreateReportPayload, Report, ReportStatus, ReportType } from '../types';
 
-const CONFIRMED_STORAGE_KEY = 'ohrid-pulse:confirmed-reports';
+const CONFIRMED_STORAGE_PREFIX = 'ohrid-pulse:confirmed-reports:';
 
-function readConfirmedIds(): number[] {
+function readConfirmedIds(userId: number | null): number[] {
+  if (!userId) return [];
   try {
-    const raw = window.localStorage.getItem(CONFIRMED_STORAGE_KEY);
+    const raw = window.localStorage.getItem(`${CONFIRMED_STORAGE_PREFIX}${userId}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((x): x is number => typeof x === 'number') : [];
@@ -22,22 +23,30 @@ function readConfirmedIds(): number[] {
   }
 }
 
-function saveConfirmedIds(ids: number[]): void {
+function saveConfirmedIds(userId: number | null, ids: number[]): void {
+  if (!userId) return;
   try {
-    window.localStorage.setItem(CONFIRMED_STORAGE_KEY, JSON.stringify(ids));
+    window.localStorage.setItem(`${CONFIRMED_STORAGE_PREFIX}${userId}`, JSON.stringify(ids));
   } catch {
     // Ignore storage failures
   }
 }
 
-export function useReports(filters?: { type?: ReportType; status?: ReportStatus }) {
+export function useReports(
+  filters?: { type?: ReportType; status?: ReportStatus },
+  userId: number | null = null,
+) {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [confirmedIds, setConfirmedIds] = useState<number[]>(() => readConfirmedIds());
+  const [confirmedIds, setConfirmedIds] = useState<number[]>(() => readConfirmedIds(userId));
   const previewInitializedRef = useRef(false);
+
+  useEffect(() => {
+    setConfirmedIds(readConfirmedIds(userId));
+  }, [userId]);
 
   const typeFilter = filters?.type;
   const statusFilter = filters?.status;
@@ -168,7 +177,7 @@ export function useReports(filters?: { type?: ReportType; status?: ReportStatus 
         setConfirmedIds((prev) => {
           if (prev.includes(id)) return prev;
           const next = [...prev, id];
-          saveConfirmedIds(next);
+          saveConfirmedIds(userId, next);
           return next;
         });
       };
@@ -191,7 +200,7 @@ export function useReports(filters?: { type?: ReportType; status?: ReportStatus 
       markConfirmed();
       return updated;
     },
-    [confirmedIds, isPreviewMode],
+    [confirmedIds, isPreviewMode, userId],
   );
 
   return {

@@ -166,9 +166,9 @@ export function DelayReportModal({
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-md overflow-hidden rounded-t-lg border border-brass-600/60 bg-pearl-100 shadow-2xl sm:rounded-md"
+        className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-lg border border-brass-600/60 bg-pearl-100 shadow-2xl sm:rounded-md"
       >
-        <div className="flex items-center justify-between border-b border-brass-600/70 bg-velvet-900 px-5 py-4 text-pearl-100">
+        <div className="flex shrink-0 items-center justify-between border-b border-brass-600/70 bg-velvet-900 px-5 py-4 text-pearl-100">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded border border-white/15 bg-white/10 text-brass-400">
               <Bus className="h-5 w-5" aria-hidden="true" />
@@ -196,7 +196,7 @@ export function DelayReportModal({
         </div>
 
         {confirmDiscard && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garnet-200 bg-garnet-50 px-5 py-2.5 text-xs text-velvet-900">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-garnet-200 bg-garnet-50 px-5 py-2.5 text-xs text-velvet-900">
             <span className="font-semibold">{t.discardPrompt}</span>
             <div className="flex items-center gap-2">
               <button
@@ -217,7 +217,7 @@ export function DelayReportModal({
           </div>
         )}
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4 p-5">
+        <form noValidate onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-5">
           {submitError && (
             <div
               role="alert"

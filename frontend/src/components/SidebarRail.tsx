@@ -1,11 +1,11 @@
 import {
   Bus,
   Home,
-  Info,
   Lock,
   LogIn,
   LogOut,
   MapPin,
+  PhoneCall,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -158,7 +158,7 @@ export function SidebarRail({
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-velvet-light transition-colors hover:bg-white/10 hover:text-white"
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-velvet-light transition-colors hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-3.5 w-3.5 text-brass-300" aria-hidden="true" />
                 {t.signOut}
@@ -183,7 +183,19 @@ export function SidebarRail({
         </div>
       </div>
 
-      <div className="space-y-4 border-t border-white/15 pt-5">
+      <div className="space-y-3.5 border-t border-white/15 pt-4">
+        <button
+          type="button"
+          onClick={onOpenAbout}
+          className="flex min-h-[42px] w-full items-center justify-between rounded border border-white/15 bg-velvet-950/45 px-3 text-xs font-semibold text-velvet-light transition-colors hover:border-brass-400/50 hover:bg-white/10 hover:text-white"
+        >
+          <span className="inline-flex items-center gap-2">
+            <PhoneCall className="h-3.5 w-3.5 text-brass-400" aria-hidden="true" />
+            <span>{t.emergencyGuideLabel}</span>
+          </span>
+          <span className="font-mono text-[11px] font-bold text-brass-300">112</span>
+        </button>
+
         <div>
           <div className="font-mono text-[22px] font-medium leading-none tracking-tight text-white tabular-nums">
             {clockTime}{' '}
@@ -209,7 +221,7 @@ export function SidebarRail({
               type="button"
               onClick={() => onToggleLang('en')}
               aria-pressed={lang === 'en'}
-              className={`h-full rounded px-2.5 text-xs font-semibold transition-colors ${
+              className={`h-full min-w-[40px] rounded px-2.5 text-xs font-semibold transition-colors ${
                 lang === 'en'
                   ? 'bg-brass-400 text-velvet-900'
                   : 'text-velvet-mist hover:text-white'
@@ -221,7 +233,7 @@ export function SidebarRail({
               type="button"
               onClick={() => onToggleLang('mk')}
               aria-pressed={lang === 'mk'}
-              className={`h-full rounded px-2.5 text-xs font-semibold transition-colors ${
+              className={`h-full min-w-[40px] rounded px-2.5 text-xs font-semibold transition-colors ${
                 lang === 'mk'
                   ? 'bg-brass-400 text-velvet-900'
                   : 'text-velvet-mist hover:text-white'
@@ -231,28 +243,18 @@ export function SidebarRail({
             </button>
           </div>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onOpenAbout}
-              aria-label={t.aboutAria}
-              className="inline-flex h-11 w-11 items-center justify-center rounded text-velvet-mist transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <Info className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              aria-label={t.refreshAria}
-              className="inline-flex h-11 w-11 items-center justify-center rounded border border-white/20 text-velvet-light transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-brass-400' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label={t.refreshAria}
+            className="inline-flex h-11 w-11 items-center justify-center rounded border border-white/20 text-velvet-light transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-brass-400' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
     </aside>

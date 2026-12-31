@@ -469,7 +469,7 @@ export function ReportModal({
                 id="report-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="h-[42px] w-full rounded border border-pearl-400 bg-white px-3 py-0 text-sm font-medium leading-normal text-velvet-900 focus:border-velvet-900 focus:outline-none"
+                className="min-h-[44px] w-full rounded border border-pearl-400 bg-white px-3 py-2.5 text-sm font-medium leading-snug text-velvet-900 focus:border-velvet-900 focus:outline-none"
               >
                 {availableCategories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -491,7 +491,7 @@ export function ReportModal({
                   id="report-route"
                   value={routeId}
                   onChange={(e) => setRouteId(e.target.value)}
-                  className="h-[42px] w-full rounded border border-pearl-400 bg-white px-3 py-0 text-sm font-medium leading-normal text-velvet-900 focus:border-velvet-900 focus:outline-none"
+                  className="min-h-[44px] w-full rounded border border-pearl-400 bg-white px-3 py-2.5 text-sm font-medium leading-snug text-velvet-900 focus:border-velvet-900 focus:outline-none"
                 >
                   <option value="">{t.routeSelectPlaceholder}</option>
                   {routes.map((route) => (
@@ -675,7 +675,6 @@ export function ReportModal({
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  capture="environment"
                   onChange={handleFilePicked}
                   className="hidden"
                 />
@@ -731,7 +730,7 @@ export function ReportModal({
                   <button
                     type="button"
                     onClick={() => setShowUrlFallback((prev) => !prev)}
-                    className="min-h-[36px] text-xs font-medium text-ink-600 underline decoration-pearl-400 underline-offset-4 hover:text-velvet-900"
+                    className="min-h-[40px] text-xs font-medium text-ink-600 underline decoration-pearl-400 underline-offset-4 hover:text-velvet-900"
                   >
                     {t.orPastePhotoUrl}
                   </button>
