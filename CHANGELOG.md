@@ -4,6 +4,25 @@ All notable updates to **Ohrid Pulse** are documented here.
 
 ---
 
+## [v1.7.0] — Community Comments, Moderation, Confirmation Deduping & CI (2027-01-01)
+
+Completes the full local civic feature set and production hardening ahead of Render hosting:
+
+- **Report Comments (`report_comments` table, `ReportCommentsModal.tsx`):**
+  - Added public `GET /api/reports/{id}/comments`, authenticated `POST /api/reports/{id}/comments` (2–600 chars, rate-limited), and owner/SuperAdmin `DELETE /api/reports/{id}/comments/{commentId}`.
+  - Accessible from every Map pin popup and Map List Drawer row with live comment counts, `Super Admin` comment badges, and guest read-only `"Sign in to post an update"` gating.
+- **Report Editing & Spam Moderation (`EditReportModal.tsx`, `MapReportsView.tsx`):**
+  - Added `PUT /api/reports/{id}` and `DELETE /api/reports/{id}` restricted to the report's author or a `SuperAdmin` (`403 Forbidden` otherwise), with inline 2-click delete confirmation in the UI.
+- **True Server-Side Confirmation Deduplication (`report_confirmations` table):**
+  - Enforced `PRIMARY KEY (report_id, user_id)` in PostgreSQL so each account can confirm a report at most once across devices.
+- **Account Security & Dev-Only Preview Admin (`ChangePasswordModal.tsx`, `useAuth.ts`, `AuthController.cs`):**
+  - Added `POST /api/auth/change-password` and a **Change Password** modal in both the desktop sidebar and mobile header menu.
+  - Gated offline preview Super Admin seeding strictly behind `import.meta.env.DEV` so production bundles never embed dev admin credentials.
+- **EF Core Migration & GitHub Actions CI:**
+  - Added [`20270101000000_AddCommentsAndConfirmationTracking.cs`](backend/Data/Migrations/20270101000000_AddCommentsAndConfirmationTracking.cs) and [`.github/workflows/ci.yml`](.github/workflows/ci.yml) verifying `.NET 10` and `Vite` builds on every push.
+
+---
+
 ## [v1.6.1] — Impeccable Audit Polish Pass (2026-12-31)
 
 Resolves all P0, P1, and high-impact P2 findings from the dual-agent Impeccable v1.6 audit:

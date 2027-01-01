@@ -6,7 +6,8 @@ public enum ServiceErrorType
     Validation,
     NotFound,
     Conflict,
-    Unauthorized
+    Unauthorized,
+    Forbidden
 }
 
 public sealed record ServiceResult<T>(
@@ -30,4 +31,7 @@ public sealed record ServiceResult<T>(
 
     public static ServiceResult<T> Unauthorized(string message) =>
         new(default, ServiceErrorType.Unauthorized, message);
+
+    public static ServiceResult<T> Forbidden(string message) =>
+        new(default, ServiceErrorType.Forbidden, message);
 }

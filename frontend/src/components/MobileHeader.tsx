@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, LogIn, LogOut, PhoneCall, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Clock, KeyRound, LogIn, LogOut, PhoneCall, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { AuthMode, TabId, User } from '../types';
@@ -12,6 +12,7 @@ interface MobileHeaderProps {
   isRefreshing: boolean;
   user: User | null;
   onOpenAuth: (mode?: AuthMode) => void;
+  onOpenChangePassword: () => void;
   onLogout: () => void;
   onRefresh: () => void;
   onOpenAbout: () => void;
@@ -32,6 +33,7 @@ export function MobileHeader({
   isRefreshing,
   user,
   onOpenAuth,
+  onOpenChangePassword,
   onLogout,
   onRefresh,
   onOpenAbout,
@@ -140,9 +142,20 @@ export function MobileHeader({
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
+                        onOpenChangePassword();
+                      }}
+                      className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
+                      {t.changePasswordBtn}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
                         onLogout();
                       }}
-                      className="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
+                      className="mt-1.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200"
                     >
                       <LogOut className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
                       {t.signOut}

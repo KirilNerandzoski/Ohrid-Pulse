@@ -3,11 +3,14 @@ import { AlertCircle, CheckCircle2, Lock, RefreshCw, RotateCcw, WifiOff, X } fro
 import { ApiError } from './api/client';
 import { AuthModal } from './components/AuthModal';
 import { BottomNav } from './components/BottomNav';
+import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { CivicInfoModal } from './components/CivicInfoModal';
 import { DelayReportModal } from './components/DelayReportModal';
+import { EditReportModal } from './components/EditReportModal';
 import { HomeView } from './components/HomeView';
 import { MapReportsView } from './components/MapReportsView';
 import { MobileHeader } from './components/MobileHeader';
+import { ReportCommentsModal } from './components/ReportCommentsModal';
 import { ReportModal } from './components/ReportModal';
 import { SidebarRail } from './components/SidebarRail';
 import { TransitView } from './components/TransitView';
@@ -21,12 +24,14 @@ import type {
   ActiveSeason,
   AuthMode,
   BusRoute,
+  ChangePasswordPayload,
   CreateReportPayload,
   LoginPayload,
   RegisterPayload,
   Report,
   ReportStatus,
   TabId,
+  UpdateReportPayload,
 } from './types';
 import { getStatusLabel } from './utils/categories';
 import { getCurrentSkopjeSeason } from './utils/time';
@@ -106,6 +111,9 @@ export default function App() {
     lng: number;
   } | null>(null);
   const [delayRoute, setDelayRoute] = useState<BusRoute | null>(null);
+  const [commentsReport, setCommentsReport] = useState<Report | null>(null);
+  const [editingReport, setEditingReport] = useState<Report | null>(null);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string | null>(null);
 
@@ -121,7 +129,7 @@ export default function App() {
   const { time: clockTime, tzLabel: clockTz } = useSkopjeClock();
   const t = TRANSLATIONS[lang];
 
-  const { user, isAuthenticated, isSuperAdmin, login, register, logout } = useAuth();
+  const { user, isAuthenticated, isSuperAdmin, login, register, changePassword, logout } = useAuth();
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -156,8 +164,11 @@ export default function App() {
     confirmedIds,
     refresh: refreshReports,
     addReport,
+    editReport,
+    removeReport,
     changeStatus,
     confirmReport,
+    adjustCommentCount,
   } = useReports(undefined, user?.id ?? null);
 
   const clearToastTimer = useCallback(() => {
@@ -403,7 +414,7 @@ export default function App() {
   const handleCreateReport = useCallback(
     async (payload: CreateReportPayload) => {
       try {
-        const created = await addReport(payload, user?.displayName);
+        const created = await addReport(payload, user);
         showToast({ message: t.toastReportCreated });
         if (created.lat !== null && created.lng !== null) {
           setFocusedReportId(created.id);
@@ -419,7 +430,7 @@ export default function App() {
     },
     [
       addReport,
-      user?.displayName,
+      user,
       showToast,
       t.toastReportCreated,
       t.authReasonReport,
@@ -430,7 +441,7 @@ export default function App() {
   const handleCreateDelay = useCallback(
     async (payload: CreateReportPayload) => {
       try {
-        await addReport(payload, user?.displayName);
+        await addReport(payload, user);
         showToast({ message: t.toastDelayCreated });
       } catch (err) {
         // Keep DelayReportModal mounted underneath AuthModal so rider notes are preserved
@@ -442,12 +453,38 @@ export default function App() {
     },
     [
       addReport,
-      user?.displayName,
+      user,
       showToast,
       t.toastDelayCreated,
       t.authReasonDelay,
       handleUnauthorizedError,
     ],
+  );
+
+  const handleEditReportSubmit = useCallback(
+    async (id: number, payload: UpdateReportPayload) => {
+      await editReport(id, payload);
+      showToast({ message: t.toastReportUpdated }, 3200);
+    },
+    [editReport, showToast, t.toastReportUpdated],
+  );
+
+  const handleDeleteReport = useCallback(
+    async (id: number) => {
+      await removeReport(id);
+      if (commentsReport?.id === id) setCommentsReport(null);
+      if (editingReport?.id === id) setEditingReport(null);
+      showToast({ message: t.toastReportDeleted }, 3200);
+    },
+    [removeReport, commentsReport?.id, editingReport?.id, showToast, t.toastReportDeleted],
+  );
+
+  const handleChangePassword = useCallback(
+    async (payload: ChangePasswordPayload) => {
+      await changePassword(payload);
+      showToast({ message: t.toastPasswordUpdated }, 3500);
+    },
+    [changePassword, showToast, t.toastPasswordUpdated],
   );
 
   const handleUpdateStatus = useCallback(
@@ -538,6 +575,7 @@ export default function App() {
         lastUpdatedTime={lastUpdatedTime}
         user={user}
         onOpenAuth={(mode) => openAuthModal(mode ?? 'login')}
+        onOpenChangePassword={() => setChangePasswordOpen(true)}
         onLogout={handleLogout}
         onRefresh={handleRefreshAll}
         onOpenAbout={() => setAboutOpen(true)}
@@ -553,6 +591,7 @@ export default function App() {
         isRefreshing={isRefreshing}
         user={user}
         onOpenAuth={(mode) => openAuthModal(mode ?? 'login')}
+        onOpenChangePassword={() => setChangePasswordOpen(true)}
         onLogout={handleLogout}
         onRefresh={handleRefreshAll}
         onOpenAbout={() => setAboutOpen(true)}
@@ -692,6 +731,7 @@ export default function App() {
               isPreviewMode={isPreviewMode}
               lang={lang}
               clockTime={clockTime}
+              user={user}
               isSuperAdmin={isSuperAdmin}
               confirmedIds={confirmedIds}
               focusedReportId={focusedReportId}
@@ -702,6 +742,9 @@ export default function App() {
               onUpdateStatus={handleUpdateStatus}
               onConfirmReport={handleConfirmReport}
               onShareReport={handleShareReport}
+              onOpenComments={(report) => setCommentsReport(report)}
+              onEditReport={(report) => setEditingReport(report)}
+              onDeleteReport={handleDeleteReport}
               onNotify={(message) => showToast({ message }, 4000)}
               onOpenReportModal={handleOpenReportModal}
             />
@@ -731,6 +774,31 @@ export default function App() {
         lang={lang}
         onClose={() => setDelayRoute(null)}
         onSubmit={handleCreateDelay}
+      />
+
+      <ReportCommentsModal
+        report={commentsReport}
+        lang={lang}
+        isPreviewMode={isPreviewMode}
+        user={user}
+        onClose={() => setCommentsReport(null)}
+        onRequireAuth={() => openAuthModal('login', t.authReasonComment)}
+        onCommentCountDelta={adjustCommentCount}
+        onNotify={(message) => showToast({ message }, 3200)}
+      />
+
+      <EditReportModal
+        report={editingReport}
+        lang={lang}
+        onClose={() => setEditingReport(null)}
+        onSubmit={handleEditReportSubmit}
+      />
+
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        lang={lang}
+        onClose={() => setChangePasswordOpen(false)}
+        onSubmit={handleChangePassword}
       />
 
       <AuthModal

@@ -1,5 +1,5 @@
 import type { Language } from '../i18n/translations';
-import type { BusRoute, Report, Season } from '../types';
+import type { BusRoute, Report, ReportComment, Season } from '../types';
 import { getSkopjeCurrentHHMM } from '../utils/time';
 
 interface SeedRoute {
@@ -288,6 +288,7 @@ export function getPreviewReports(): Report[] {
       photoUrl: null,
       status: 'Open',
       confirmations: 4,
+      commentCount: 2,
       createdAt: new Date(now - 35 * 60_000).toISOString(),
     },
     {
@@ -310,6 +311,7 @@ export function getPreviewReports(): Report[] {
       photoUrl: null,
       status: 'Open',
       confirmations: 3,
+      commentCount: 1,
       createdAt: new Date(now - 48 * 60_000).toISOString(),
     },
     {
@@ -374,7 +376,57 @@ export function getPreviewReports(): Report[] {
       photoUrl: null,
       status: 'Open',
       confirmations: 1,
+      commentCount: 0,
       createdAt: new Date(now - 24 * 3_600_000).toISOString(),
     },
   ];
+}
+
+export function getPreviewComments(reportId: number, lang: Language): ReportComment[] {
+  const now = Date.now();
+  if (reportId === 1) {
+    return [
+      {
+        id: 101,
+        reportId: 1,
+        authorId: null,
+        authorName: lang === 'mk' ? 'Марија Т.' : 'Marija T.',
+        authorRole: 'Resident',
+        body:
+          lang === 'mk'
+            ? 'Во зградите спроти аптеката сè уште нема вода.'
+            : 'Still no water in the buildings across from the pharmacy.',
+        createdAt: new Date(now - 22 * 60_000).toISOString(),
+      },
+      {
+        id: 102,
+        reportId: 1,
+        authorId: 1,
+        authorName: 'Ohrid Super Admin',
+        authorRole: 'SuperAdmin',
+        body:
+          lang === 'mk'
+            ? 'Екипата на ЈП Водовод потврди замена на вентил — се очекува враќање за ~45 мин.'
+            : 'JP Vodovod crew confirmed valve repair in progress — restoration expected in ~45 min.',
+        createdAt: new Date(now - 10 * 60_000).toISOString(),
+      },
+    ];
+  }
+  if (reportId === 2) {
+    return [
+      {
+        id: 103,
+        reportId: 2,
+        authorId: null,
+        authorName: lang === 'mk' ? 'Стефан К.' : 'Stefan K.',
+        authorRole: 'Resident',
+        body:
+          lang === 'mk'
+            ? 'Автобусот штотуку помина кај Подмоље, стигнува за 5–10 минути.'
+            : 'Bus just passed Podmolje — should reach the station in 5–10 minutes.',
+        createdAt: new Date(now - 14 * 60_000).toISOString(),
+      },
+    ];
+  }
+  return [];
 }

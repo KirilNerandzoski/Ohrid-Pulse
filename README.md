@@ -91,11 +91,17 @@ Open **http://localhost:5173** in your browser (or mobile device on the same LAN
 | `POST` | `/api/auth/register` | Public (rate-limited) | Creates a `Resident` account and returns a signed JWT (`201 Created`). |
 | `POST` | `/api/auth/login` | Public (rate-limited) | Authenticates an existing account (`Resident` or `SuperAdmin`) and returns a JWT (`200 OK`). |
 | `GET` | `/api/auth/me` | Authenticated | Returns the signed-in user's profile and role. |
+| `POST` | `/api/auth/change-password` | Authenticated (rate-limited) | Updates the signed-in user's password after verifying the current password. |
 | `GET` | `/api/routes?season={Winter\|Summer\|All}` | Public | Returns matching bidirectional bus routes with `nextDeparture` (`HH:mm`), `minutesUntilNext`, and `isTomorrow` computed in `Europe/Skopje` time. |
-| `GET` | `/api/reports?type={Issue\|Outage\|BusDelay}&status={Open\|InProgress\|Resolved}` | Public | Returns filtered reports newest-first, including `confirmations`, `authorName`, and `route` summary when `routeId` is linked. |
+| `GET` | `/api/reports?type={Issue\|Outage\|BusDelay}&status={Open\|InProgress\|Resolved}` | Public | Returns filtered reports newest-first, including `confirmations`, `commentCount`, `authorId`, `authorName`, and `route` summary. |
 | `POST` | `/api/reports` | Authenticated (rate-limited) | Validates and creates a new report (accepts `http(s)` URLs or compressed base64 JPEG/PNG/WebP photos up to 450 KB). Returns `201 Created`. |
+| `PUT` | `/api/reports/{id}` | Owner or SuperAdmin | Updates a report's category, title, description, or photo (`403 Forbidden` for other users). |
+| `DELETE` | `/api/reports/{id}` | Owner or SuperAdmin | Permanently deletes a report and its comments/confirmations (`204 No Content`). |
 | `PATCH` | `/api/reports/{id}/status` | **SuperAdmin only** | Updates report status (`Open`, `InProgress`, `Resolved`). Returns `200 OK`, `403 Forbidden` for non-admins, or `404 Not Found`. |
-| `POST` | `/api/reports/{id}/confirm` | Authenticated (rate-limited) | Increments a report's community `confirmations` counter (`+1 Still active`). Returns `200 OK` or `404 Not Found`. |
+| `POST` | `/api/reports/{id}/confirm` | Authenticated (rate-limited) | Records a server-deduplicated `(report_id, user_id)` confirmation (`+1 Still active`). |
+| `GET` | `/api/reports/{id}/comments` | Public | Lists chronological resident & admin update comments on a report. |
+| `POST` | `/api/reports/{id}/comments` | Authenticated (rate-limited) | Posts a new comment (2–600 chars) on a report (`201 Created`). |
+| `DELETE` | `/api/reports/{id}/comments/{commentId}` | Owner or SuperAdmin | Deletes a comment (`204 No Content`). |
 | `GET` | `/health` | Public | Lightweight health check returning current `Europe/Skopje` server time. |
 
 ### Shareable Deep Links

@@ -94,4 +94,42 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
 
         return Ok(result.Value);
     }
+
+    /// <summary>
+    /// Updates the signed-in user's password after verifying their current password.
+    /// </summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ChangePassword(
+        [FromBody] ChangePasswordRequest request,
+        CancellationToken ct)
+    {
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await authService.ChangePasswordAsync(userId, request, ct);
+        if (!result.IsSuccess)
+        {
+            return result.ErrorType switch
+            {
+                ServiceErrorType.Unauthorized => Problem(
+                    title: "Session invalid",
+                    detail: result.ErrorMessage,
+                    statusCode: StatusCodes.Status401Unauthorized),
+                _ => Problem(
+                    title: "Password update failed",
+                    detail: result.ErrorMessage,
+                    statusCode: StatusCodes.Status400BadRequest)
+            };
+        }
+
+        return Ok(new { updated = true });
+    }
 }

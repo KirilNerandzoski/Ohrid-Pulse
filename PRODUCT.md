@@ -13,9 +13,9 @@ web
 
 ## Product Purpose
 
-Ohrid Pulse combines two everyday municipal utilities in one fast, no-login civic web app:
-1. Live 24-hour local bus departure schedules with real-time Ohrid (`Europe/Skopje`) countdowns, seasonal switching, and crowd-reported delay visibility directly alongside departures.
-2. Community city issue and utility outage reporting pinned on an interactive map of Ohrid with live status tracking (`Open`, `InProgress`, `Resolved`).
+Ohrid Pulse combines two everyday municipal utilities in one fast civic web app with open read-only guest browsing and resident accounts for spam-free writes:
+1. Live 24-hour bidirectional local bus departure schedules with real-time Ohrid (`Europe/Skopje`) countdowns, seasonal switching, key stops, offline PWA caching, and crowd-reported delay visibility directly alongside departures.
+2. Community city issue and utility outage reporting pinned on an interactive map of Ohrid with resident comments, `+1 Still active` confirmations, and Super Admin status tracking (`Open`, `InProgress`, `Resolved`).
 
 ## Positioning
 
@@ -29,10 +29,10 @@ Purpose-built for Ohrid's specific corridors, lakeside neighborhoods, seasonal t
 
 ## Capabilities and Constraints
 
-- **No authentication in v1:** Anyone can immediately check schedules, submit reports, and update report status (guarded with confirmation/undo to prevent accidental edits).
-- **Fixed core data schema:** `bus_routes` (Winter/Summer/All, 24h departure times) and `reports` (`Issue`, `Outage`, `BusDelay`; categories including `Pothole`, `Streetlight`, `Trash`, `StrayDogs`, `Water`, `Power`, `LateBus`, `CancelledBus`; `Open`, `InProgress`, `Resolved`; optional `lat`/`lng`, `routeId`, `photoUrl`).
-- **Bilingual support:** English primary with an instant Macedonian (`МК / EN`) header toggle.
-- **Photo uploads:** Optional public photo URL in v1; direct camera upload via Supabase Storage remains a clean v2 hook.
+- **Read-only guest access + Resident/SuperAdmin RBAC:** Anyone can immediately browse schedules, map pins, reports, and comments with zero login wall. Filing reports, commenting, confirming active reports, and editing/deleting own reports require a free `Resident` account (JWT + PBKDF2-SHA256 + rate limiting). Updating report statuses (`Open`, `InProgress`, `Resolved`) and deleting any spam report/comment are restricted to `SuperAdmin` accounts.
+- **Core data schema:** `users`, `bus_routes`, `reports`, `report_comments`, and `report_confirmations` (`PRIMARY KEY (report_id, user_id)`).
+- **Bilingual support:** English primary with an instant Macedonian (`МК / EN`) header toggle and Cyrillic/Latin search.
+- **Photo uploads:** Direct mobile camera/gallery picker with client-side canvas compression and automatic EXIF metadata stripping, uploading to Supabase Storage when configured or falling back to compact JPEG payloads.
 
 ## Brand Commitments
 

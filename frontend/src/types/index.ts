@@ -34,6 +34,11 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface BusRoute {
   id: number;
   origin: string;
@@ -67,7 +72,19 @@ export interface Report {
   photoUrl: string | null;
   status: ReportStatus;
   confirmations: number;
+  commentCount?: number;
+  authorId?: number | null;
   authorName?: string | null;
+  createdAt: string;
+}
+
+export interface ReportComment {
+  id: number;
+  reportId: number;
+  authorId: number | null;
+  authorName: string;
+  authorRole: UserRole;
+  body: string;
   createdAt: string;
 }
 
@@ -79,6 +96,13 @@ export interface CreateReportPayload {
   lat?: number | null;
   lng?: number | null;
   routeId?: number | null;
+  photoUrl?: string | null;
+}
+
+export interface UpdateReportPayload {
+  category: string;
+  title: string;
+  description?: string | null;
   photoUrl?: string | null;
 }
 

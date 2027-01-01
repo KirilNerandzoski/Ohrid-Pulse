@@ -18,4 +18,6 @@ public sealed class Report
 
     public BusRoute? Route { get; set; }
     public User? User { get; set; }
+    public ICollection<ReportComment> Comments { get; set; } = new List<ReportComment>();
+    public ICollection<ReportConfirmation> ConfirmationRecords { get; set; } = new List<ReportConfirmation>();
 }

@@ -3,11 +3,20 @@ import {
   ApiError,
   confirmReport as confirmReportApi,
   createReport,
+  deleteReport as deleteReportApi,
   fetchReports,
+  updateReport as updateReportApi,
   updateReportStatus,
 } from '../api/client';
 import { getPreviewReports, getPreviewRoutes } from '../data/previewSeed';
-import type { CreateReportPayload, Report, ReportStatus, ReportType } from '../types';
+import type {
+  CreateReportPayload,
+  Report,
+  ReportStatus,
+  ReportType,
+  UpdateReportPayload,
+  User,
+} from '../types';
 
 const CONFIRMED_STORAGE_PREFIX = 'ohrid-pulse:confirmed-reports:';
 
@@ -71,7 +80,6 @@ export function useReports(
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
         if (!(err instanceof ApiError)) {
-          // Preserve locally created/edited preview reports when user clicks Refresh offline
           setIsPreviewMode(true);
           if (!previewInitializedRef.current) {
             const seeded = getPreviewReports().filter(
@@ -103,7 +111,7 @@ export function useReports(
   }, [typeFilter, statusFilter]);
 
   const addReport = useCallback(
-    async (payload: CreateReportPayload, authorName?: string): Promise<Report> => {
+    async (payload: CreateReportPayload, author?: User | null): Promise<Report> => {
       if (isPreviewMode) {
         const matchedRoute = payload.routeId
           ? getPreviewRoutes('All').find((r) => r.id === payload.routeId) ?? null
@@ -129,7 +137,9 @@ export function useReports(
           photoUrl: payload.photoUrl ?? null,
           status: 'Open',
           confirmations: 1,
-          authorName: authorName ?? null,
+          commentCount: 0,
+          authorId: author?.id ?? null,
+          authorName: author?.displayName ?? null,
           createdAt: new Date().toISOString(),
         };
         setReports((prev) => [localReport, ...prev]);
@@ -139,6 +149,44 @@ export function useReports(
       const created = await createReport(payload);
       setReports((prev) => [created, ...prev]);
       return created;
+    },
+    [isPreviewMode],
+  );
+
+  const editReport = useCallback(
+    async (id: number, payload: UpdateReportPayload): Promise<Report> => {
+      if (isPreviewMode) {
+        let updatedReport: Report | undefined;
+        setReports((prev) =>
+          prev.map((item) => {
+            if (item.id !== id) return item;
+            updatedReport = {
+              ...item,
+              category: payload.category,
+              title: payload.title,
+              description: payload.description ?? null,
+              photoUrl: payload.photoUrl ?? null,
+            };
+            return updatedReport;
+          }),
+        );
+        if (!updatedReport) throw new Error('Report not found.');
+        return updatedReport;
+      }
+
+      const updated = await updateReportApi(id, payload);
+      setReports((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      return updated;
+    },
+    [isPreviewMode],
+  );
+
+  const removeReport = useCallback(
+    async (id: number): Promise<void> => {
+      if (!isPreviewMode) {
+        await deleteReportApi(id);
+      }
+      setReports((prev) => prev.filter((item) => item.id !== id));
     },
     [isPreviewMode],
   );
@@ -203,6 +251,16 @@ export function useReports(
     [confirmedIds, isPreviewMode, userId],
   );
 
+  const adjustCommentCount = useCallback((reportId: number, delta: number) => {
+    setReports((prev) =>
+      prev.map((item) =>
+        item.id === reportId
+          ? { ...item, commentCount: Math.max(0, (item.commentCount ?? 0) + delta) }
+          : item,
+      ),
+    );
+  }, []);
+
   return {
     reports,
     loading,
@@ -212,7 +270,10 @@ export function useReports(
     confirmedIds,
     refresh: () => load({ background: true }),
     addReport,
+    editReport,
+    removeReport,
     changeStatus,
     confirmReport,
+    adjustCommentCount,
   };
 }

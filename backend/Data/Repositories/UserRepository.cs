@@ -32,4 +32,17 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
         await dbContext.SaveChangesAsync(ct);
         return user;
     }
+
+    public async Task<bool> UpdatePasswordHashAsync(int userId, string passwordHash, CancellationToken ct = default)
+    {
+        var existing = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (existing is null)
+        {
+            return false;
+        }
+
+        existing.PasswordHash = passwordHash;
+        await dbContext.SaveChangesAsync(ct);
+        return true;
+    }
 }

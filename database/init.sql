@@ -46,6 +46,21 @@ CREATE TABLE IF NOT EXISTS reports (
     created_at    TIMESTAMPTZ      NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS report_comments (
+    id         SERIAL PRIMARY KEY,
+    report_id  INT          NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+    user_id    INT          REFERENCES users(id) ON DELETE SET NULL,
+    body       VARCHAR(600) NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS report_confirmations (
+    report_id  INT         NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+    user_id    INT         NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (report_id, user_id)
+);
+
 -- ----------------------------------------------------------------------------
 -- 2. Helpful Indexes
 -- ----------------------------------------------------------------------------
@@ -56,6 +71,7 @@ CREATE INDEX IF NOT EXISTS idx_reports_type_status   ON reports (report_type, st
 CREATE INDEX IF NOT EXISTS idx_reports_created_at    ON reports (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reports_route_id      ON reports (route_id);
 CREATE INDEX IF NOT EXISTS idx_reports_user_id       ON reports (user_id);
+CREATE INDEX IF NOT EXISTS idx_report_comments_rid   ON report_comments (report_id, created_at ASC);
 
 -- ----------------------------------------------------------------------------
 -- 3. Seed Data (5 Ohrid Bus Routes across Winter & Summer + 6 Sample Reports)

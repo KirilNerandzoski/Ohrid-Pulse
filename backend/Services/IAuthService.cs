@@ -15,4 +15,9 @@ public interface IAuthService
     Task<ServiceResult<UserDto>> GetCurrentUserAsync(
         int userId,
         CancellationToken ct = default);
+
+    Task<ServiceResult<bool>> ChangePasswordAsync(
+        int userId,
+        ChangePasswordRequest request,
+        CancellationToken ct = default);
 }

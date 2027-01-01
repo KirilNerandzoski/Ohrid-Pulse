@@ -1,6 +1,7 @@
 import {
   Bus,
   Home,
+  KeyRound,
   Lock,
   LogIn,
   LogOut,
@@ -27,6 +28,7 @@ interface SidebarRailProps {
   lastUpdatedTime: string | null;
   user: User | null;
   onOpenAuth: (mode?: AuthMode) => void;
+  onOpenChangePassword: () => void;
   onLogout: () => void;
   onRefresh: () => void;
   onOpenAbout: () => void;
@@ -53,6 +55,7 @@ export function SidebarRail({
   lastUpdatedTime,
   user,
   onOpenAuth,
+  onOpenChangePassword,
   onLogout,
   onRefresh,
   onOpenAbout,
@@ -155,14 +158,25 @@ export function SidebarRail({
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onLogout}
-                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-velvet-light transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <LogOut className="h-3.5 w-3.5 text-brass-300" aria-hidden="true" />
-                {t.signOut}
-              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={onOpenChangePassword}
+                  title={t.changePasswordBtn}
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded border border-white/15 bg-white/[0.04] px-2 text-[11px] font-semibold text-velvet-light transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <KeyRound className="h-3.5 w-3.5 shrink-0 text-brass-300" aria-hidden="true" />
+                  <span className="truncate">{t.authPasswordField}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded border border-white/15 bg-white/[0.04] px-2 text-[11px] font-semibold text-velvet-light transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <LogOut className="h-3.5 w-3.5 shrink-0 text-brass-300" aria-hidden="true" />
+                  <span className="truncate">{t.signOut}</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-2">

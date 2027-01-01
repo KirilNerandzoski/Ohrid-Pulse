@@ -23,46 +23,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OhridPulse.Api.Data.Entities.BusRoute", b =>
         {
-            b.Property<int>("Id")
-                .ValueGeneratedOnAdd()
-                .HasColumnType("integer")
-                .HasColumnName("id");
-
+            b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer").HasColumnName("id");
             NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-            b.Property<string[]>("DepartureTimes")
-                .IsRequired()
-                .HasColumnType("text[]")
-                .HasColumnName("departure_times");
-
-            b.Property<string>("Destination")
-                .IsRequired()
-                .HasMaxLength(100)
-                .HasColumnType("character varying(100)")
-                .HasColumnName("destination");
-
-            b.Property<string>("Operator")
-                .HasMaxLength(100)
-                .HasColumnType("character varying(100)")
-                .HasColumnName("operator");
-
-            b.Property<string>("Origin")
-                .IsRequired()
-                .HasMaxLength(100)
-                .HasColumnType("character varying(100)")
-                .HasColumnName("origin");
-
-            b.Property<string>("Season")
-                .IsRequired()
-                .HasMaxLength(20)
-                .HasColumnType("character varying(20)")
-                .HasColumnName("season");
+            b.Property<string[]>("DepartureTimes").IsRequired().HasColumnType("text[]").HasColumnName("departure_times");
+            b.Property<string>("Destination").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)").HasColumnName("destination");
+            b.Property<string>("Operator").HasMaxLength(100).HasColumnType("character varying(100)").HasColumnName("operator");
+            b.Property<string>("Origin").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)").HasColumnName("origin");
+            b.Property<string>("Season").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)").HasColumnName("season");
 
             b.HasKey("Id");
-
-            b.HasIndex("Season")
-                .HasDatabaseName("idx_bus_routes_season");
-
+            b.HasIndex("Season").HasDatabaseName("idx_bus_routes_season");
             b.ToTable("bus_routes", t =>
             {
                 t.HasCheckConstraint("ck_bus_routes_season", "season IN ('Winter', 'Summer', 'All')");
@@ -71,90 +42,27 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OhridPulse.Api.Data.Entities.Report", b =>
         {
-            b.Property<int>("Id")
-                .ValueGeneratedOnAdd()
-                .HasColumnType("integer")
-                .HasColumnName("id");
-
+            b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer").HasColumnName("id");
             NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-            b.Property<string>("Category")
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasColumnType("character varying(50)")
-                .HasColumnName("category");
-
-            b.Property<int>("Confirmations")
-                .ValueGeneratedOnAdd()
-                .HasColumnType("integer")
-                .HasDefaultValue(1)
-                .HasColumnName("confirmations");
-
-            b.Property<DateTimeOffset>("CreatedAt")
-                .ValueGeneratedOnAdd()
-                .HasColumnType("timestamptz")
-                .HasColumnName("created_at")
-                .HasDefaultValueSql("NOW()");
-
-            b.Property<string>("Description")
-                .HasColumnType("text")
-                .HasColumnName("description");
-
-            b.Property<double?>("Lat")
-                .HasColumnType("double precision")
-                .HasColumnName("lat");
-
-            b.Property<double?>("Lng")
-                .HasColumnType("double precision")
-                .HasColumnName("lng");
-
-            b.Property<string>("PhotoUrl")
-                .HasColumnType("text")
-                .HasColumnName("photo_url");
-
-            b.Property<string>("ReportType")
-                .IsRequired()
-                .HasMaxLength(30)
-                .HasColumnType("character varying(30)")
-                .HasColumnName("report_type");
-
-            b.Property<int?>("RouteId")
-                .HasColumnType("integer")
-                .HasColumnName("route_id");
-
-            b.Property<string>("Status")
-                .IsRequired()
-                .ValueGeneratedOnAdd()
-                .HasMaxLength(20)
-                .HasColumnType("character varying(20)")
-                .HasDefaultValue("Open")
-                .HasColumnName("status");
-
-            b.Property<string>("Title")
-                .IsRequired()
-                .HasMaxLength(150)
-                .HasColumnType("character varying(150)")
-                .HasColumnName("title");
-
-            b.Property<int?>("UserId")
-                .HasColumnType("integer")
-                .HasColumnName("user_id");
+            b.Property<string>("Category").IsRequired().HasMaxLength(50).HasColumnType("character varying(50)").HasColumnName("category");
+            b.Property<int>("Confirmations").ValueGeneratedOnAdd().HasColumnType("integer").HasDefaultValue(1).HasColumnName("confirmations");
+            b.Property<DateTimeOffset>("CreatedAt").ValueGeneratedOnAdd().HasColumnType("timestamptz").HasColumnName("created_at").HasDefaultValueSql("NOW()");
+            b.Property<string>("Description").HasColumnType("text").HasColumnName("description");
+            b.Property<double?>("Lat").HasColumnType("double precision").HasColumnName("lat");
+            b.Property<double?>("Lng").HasColumnType("double precision").HasColumnName("lng");
+            b.Property<string>("PhotoUrl").HasColumnType("text").HasColumnName("photo_url");
+            b.Property<string>("ReportType").IsRequired().HasMaxLength(30).HasColumnType("character varying(30)").HasColumnName("report_type");
+            b.Property<int?>("RouteId").HasColumnType("integer").HasColumnName("route_id");
+            b.Property<string>("Status").IsRequired().ValueGeneratedOnAdd().HasMaxLength(20).HasColumnType("character varying(20)").HasDefaultValue("Open").HasColumnName("status");
+            b.Property<string>("Title").IsRequired().HasMaxLength(150).HasColumnType("character varying(150)").HasColumnName("title");
+            b.Property<int?>("UserId").HasColumnType("integer").HasColumnName("user_id");
 
             b.HasKey("Id");
-
-            b.HasIndex("CreatedAt")
-                .IsDescending()
-                .HasDatabaseName("idx_reports_created_at");
-
-            b.HasIndex("RouteId")
-                .HasDatabaseName("idx_reports_route_id");
-
-            b.HasIndex("UserId")
-                .HasDatabaseName("idx_reports_user_id");
-
-            b.HasIndex("ReportType", "Status")
-                .HasDatabaseName("idx_reports_type_status");
-
+            b.HasIndex("CreatedAt").IsDescending().HasDatabaseName("idx_reports_created_at");
+            b.HasIndex("RouteId").HasDatabaseName("idx_reports_route_id");
+            b.HasIndex("UserId").HasDatabaseName("idx_reports_user_id");
+            b.HasIndex("ReportType", "Status").HasDatabaseName("idx_reports_type_status");
             b.ToTable("reports", t =>
             {
                 t.HasCheckConstraint("ck_reports_report_type", "report_type IN ('Issue', 'Outage', 'BusDelay')");
@@ -163,52 +71,46 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
         });
 
-        modelBuilder.Entity("OhridPulse.Api.Data.Entities.User", b =>
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.ReportComment", b =>
         {
-            b.Property<int>("Id")
-                .ValueGeneratedOnAdd()
-                .HasColumnType("integer")
-                .HasColumnName("id");
-
+            b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer").HasColumnName("id");
             NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-            b.Property<DateTimeOffset>("CreatedAt")
-                .ValueGeneratedOnAdd()
-                .HasColumnType("timestamptz")
-                .HasColumnName("created_at")
-                .HasDefaultValueSql("NOW()");
-
-            b.Property<string>("DisplayName")
-                .IsRequired()
-                .HasMaxLength(80)
-                .HasColumnType("character varying(80)")
-                .HasColumnName("display_name");
-
-            b.Property<string>("Email")
-                .IsRequired()
-                .HasMaxLength(255)
-                .HasColumnType("character varying(255)")
-                .HasColumnName("email");
-
-            b.Property<string>("PasswordHash")
-                .IsRequired()
-                .HasColumnType("text")
-                .HasColumnName("password_hash");
-
-            b.Property<string>("Role")
-                .IsRequired()
-                .ValueGeneratedOnAdd()
-                .HasMaxLength(20)
-                .HasColumnType("character varying(20)")
-                .HasDefaultValue("Resident")
-                .HasColumnName("role");
+            b.Property<string>("Body").IsRequired().HasMaxLength(600).HasColumnType("character varying(600)").HasColumnName("body");
+            b.Property<DateTimeOffset>("CreatedAt").ValueGeneratedOnAdd().HasColumnType("timestamptz").HasColumnName("created_at").HasDefaultValueSql("NOW()");
+            b.Property<int>("ReportId").HasColumnType("integer").HasColumnName("report_id");
+            b.Property<int?>("UserId").HasColumnType("integer").HasColumnName("user_id");
 
             b.HasKey("Id");
+            b.HasIndex("UserId");
+            b.HasIndex("ReportId", "CreatedAt").HasDatabaseName("idx_report_comments_rid");
+            b.ToTable("report_comments");
+        });
 
-            b.HasIndex("Email")
-                .IsUnique()
-                .HasDatabaseName("idx_users_email");
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.ReportConfirmation", b =>
+        {
+            b.Property<int>("ReportId").HasColumnType("integer").HasColumnName("report_id");
+            b.Property<int>("UserId").HasColumnType("integer").HasColumnName("user_id");
+            b.Property<DateTimeOffset>("CreatedAt").ValueGeneratedOnAdd().HasColumnType("timestamptz").HasColumnName("created_at").HasDefaultValueSql("NOW()");
 
+            b.HasKey("ReportId", "UserId");
+            b.HasIndex("UserId");
+            b.ToTable("report_confirmations");
+        });
+
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.User", b =>
+        {
+            b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer").HasColumnName("id");
+            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+            b.Property<DateTimeOffset>("CreatedAt").ValueGeneratedOnAdd().HasColumnType("timestamptz").HasColumnName("created_at").HasDefaultValueSql("NOW()");
+            b.Property<string>("DisplayName").IsRequired().HasMaxLength(80).HasColumnType("character varying(80)").HasColumnName("display_name");
+            b.Property<string>("Email").IsRequired().HasMaxLength(255).HasColumnType("character varying(255)").HasColumnName("email");
+            b.Property<string>("PasswordHash").IsRequired().HasColumnType("text").HasColumnName("password_hash");
+            b.Property<string>("Role").IsRequired().ValueGeneratedOnAdd().HasMaxLength(20).HasColumnType("character varying(20)").HasDefaultValue("Resident").HasColumnName("role");
+
+            b.HasKey("Id");
+            b.HasIndex("Email").IsUnique().HasDatabaseName("idx_users_email");
             b.ToTable("users", t =>
             {
                 t.HasCheckConstraint("ck_users_role", "role IN ('Resident', 'SuperAdmin')");
@@ -217,30 +119,31 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OhridPulse.Api.Data.Entities.Report", b =>
         {
-            b.HasOne("OhridPulse.Api.Data.Entities.BusRoute", "Route")
-                .WithMany("Reports")
-                .HasForeignKey("RouteId")
-                .OnDelete(DeleteBehavior.SetNull);
-
-            b.HasOne("OhridPulse.Api.Data.Entities.User", "User")
-                .WithMany("Reports")
-                .HasForeignKey("UserId")
-                .OnDelete(DeleteBehavior.SetNull);
-
+            b.HasOne("OhridPulse.Api.Data.Entities.BusRoute", "Route").WithMany("Reports").HasForeignKey("RouteId").OnDelete(DeleteBehavior.SetNull);
+            b.HasOne("OhridPulse.Api.Data.Entities.User", "User").WithMany("Reports").HasForeignKey("UserId").OnDelete(DeleteBehavior.SetNull);
             b.Navigation("Route");
-
             b.Navigation("User");
         });
 
-        modelBuilder.Entity("OhridPulse.Api.Data.Entities.BusRoute", b =>
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.ReportComment", b =>
         {
-            b.Navigation("Reports");
+            b.HasOne("OhridPulse.Api.Data.Entities.Report", "Report").WithMany("Comments").HasForeignKey("ReportId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+            b.HasOne("OhridPulse.Api.Data.Entities.User", "User").WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.SetNull);
+            b.Navigation("Report");
+            b.Navigation("User");
         });
 
-        modelBuilder.Entity("OhridPulse.Api.Data.Entities.User", b =>
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.ReportConfirmation", b =>
         {
-            b.Navigation("Reports");
+            b.HasOne("OhridPulse.Api.Data.Entities.Report", "Report").WithMany("ConfirmationRecords").HasForeignKey("ReportId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+            b.HasOne("OhridPulse.Api.Data.Entities.User", "User").WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+            b.Navigation("Report");
+            b.Navigation("User");
         });
+
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.BusRoute", b => { b.Navigation("Reports"); });
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.Report", b => { b.Navigation("Comments"); b.Navigation("ConfirmationRecords"); });
+        modelBuilder.Entity("OhridPulse.Api.Data.Entities.User", b => { b.Navigation("Reports"); });
 #pragma warning restore 612, 618
     }
 }

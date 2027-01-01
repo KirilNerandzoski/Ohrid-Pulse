@@ -1,13 +1,16 @@
 import type {
   AuthResponse,
   BusRoute,
+  ChangePasswordPayload,
   CreateReportPayload,
   LoginPayload,
   RegisterPayload,
   Report,
+  ReportComment,
   ReportStatus,
   ReportType,
   Season,
+  UpdateReportPayload,
   User,
 } from '../types';
 
@@ -69,7 +72,7 @@ async function parseErrorMessage(response: Response): Promise<string> {
     return 'Please sign in to perform this action.';
   }
   if (response.status === 403) {
-    return 'Only a Super Admin can update report statuses.';
+    return 'You do not have permission to perform this action.';
   }
   if (response.status === 429) {
     return 'Too many requests. Please wait a moment and try again.';
@@ -101,6 +104,10 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(message, response.status);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }
 
@@ -121,6 +128,13 @@ export function loginAccount(payload: LoginPayload): Promise<AuthResponse> {
 
 export function fetchCurrentUser(signal?: AbortSignal): Promise<User> {
   return requestJson<User>('/api/auth/me', { signal });
+}
+
+export function changePasswordApi(payload: ChangePasswordPayload): Promise<{ updated: boolean }> {
+  return requestJson<{ updated: boolean }>('/api/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 // Public read endpoints
@@ -148,10 +162,21 @@ export function fetchReports(
   return requestJson<Report[]>(`/api/reports${query ? `?${query}` : ''}`, { signal });
 }
 
-// Protected write endpoints (require Bearer JWT)
+export function fetchComments(reportId: number, signal?: AbortSignal): Promise<ReportComment[]> {
+  return requestJson<ReportComment[]>(`/api/reports/${reportId}/comments`, { signal });
+}
+
+// Protected write endpoints
 export function createReport(payload: CreateReportPayload): Promise<Report> {
   return requestJson<Report>('/api/reports', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateReport(id: number, payload: UpdateReportPayload): Promise<Report> {
+  return requestJson<Report>(`/api/reports/${id}`, {
+    method: 'PUT',
     body: JSON.stringify(payload),
   });
 }
@@ -166,5 +191,24 @@ export function updateReportStatus(id: number, status: ReportStatus): Promise<Re
 export function confirmReport(id: number): Promise<Report> {
   return requestJson<Report>(`/api/reports/${id}/confirm`, {
     method: 'POST',
+  });
+}
+
+export function deleteReport(id: number): Promise<void> {
+  return requestJson<void>(`/api/reports/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function createComment(reportId: number, body: string): Promise<ReportComment> {
+  return requestJson<ReportComment>(`/api/reports/${reportId}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function deleteComment(reportId: number, commentId: number): Promise<void> {
+  return requestJson<void>(`/api/reports/${reportId}/comments/${commentId}`, {
+    method: 'DELETE',
   });
 }

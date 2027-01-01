@@ -22,16 +22,19 @@ import {
   Loader2,
   LocateFixed,
   MapPin,
+  MessageSquare,
+  Pencil,
   Plus,
   Share2,
   ThumbsUp,
+  Trash2,
   X,
 } from 'lucide-react';
 import { localizeSeedReport } from '../data/previewSeed';
 import { localizePlaceName } from '../i18n/ohridData';
 import type { Language } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { Report, ReportStatus, ReportType } from '../types';
+import type { Report, ReportStatus, ReportType, User } from '../types';
 import {
   getFilterLabel,
   getStatusOptions,
@@ -48,6 +51,7 @@ interface MapReportsViewProps {
   isPreviewMode: boolean;
   lang: Language;
   clockTime: string;
+  user: User | null;
   isSuperAdmin: boolean;
   confirmedIds: number[];
   focusedReportId: number | null;
@@ -59,6 +63,9 @@ interface MapReportsViewProps {
   ) => Promise<void>;
   onConfirmReport: (id: number) => Promise<void>;
   onShareReport: (report: Report) => void;
+  onOpenComments: (report: Report) => void;
+  onEditReport: (report: Report) => void;
+  onDeleteReport: (id: number) => Promise<void>;
   onNotify: (message: string) => void;
   onOpenReportModal: (coords?: { lat: number; lng: number }) => void;
 }
@@ -343,24 +350,36 @@ function StatusControl({
 function ReportPopupCard({
   report,
   lang,
+  user,
   isSuperAdmin,
   isConfirmed,
   updatingId,
   onStatusChange,
   onConfirm,
   onShare,
+  onOpenComments,
+  onEditReport,
+  onDeleteReport,
 }: {
   report: Report;
   lang: Language;
+  user: User | null;
   isSuperAdmin: boolean;
   isConfirmed: boolean;
   updatingId: number | null;
   onStatusChange: (id: number, status: ReportStatus, prevStatus: ReportStatus) => void;
   onConfirm: (id: number) => void;
   onShare: (report: Report) => void;
+  onOpenComments: (report: Report) => void;
+  onEditReport: (report: Report) => void;
+  onDeleteReport: (id: number) => Promise<void>;
 }) {
   const t = TRANSLATIONS[lang];
   const isSaving = updatingId === report.id;
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const canManage =
+    isSuperAdmin || (Boolean(user) && report.authorId != null && report.authorId === user?.id);
 
   return (
     <div className="p-4 text-velvet-900">
@@ -422,9 +441,9 @@ function ReportPopupCard({
         </a>
       )}
 
-      {/* Community Verification & Share */}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-pearl-300 pt-2.5">
-        {report.status !== 'Resolved' ? (
+      {/* Community Verification, Comments & Share */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-pearl-300 pt-2.5">
+        {report.status !== 'Resolved' && (
           <button
             type="button"
             disabled={isConfirmed}
@@ -443,22 +462,85 @@ function ReportPopupCard({
             <span>{isConfirmed ? t.confirmedActive : t.confirmStillActive}</span>
             <span className="font-mono text-[11px] tabular-nums">({report.confirmations})</span>
           </button>
-        ) : (
-          <span className="font-mono text-[11px] text-ink-500">
-            {t.confirmationsCount(report.confirmations)}
-          </span>
         )}
+
+        <button
+          type="button"
+          onClick={() => onOpenComments(report)}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-pearl-400 bg-white px-2.5 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
+        >
+          <MessageSquare className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
+          <span>{t.commentsLabel}</span>
+          <span className="font-mono text-[11px] tabular-nums">({report.commentCount ?? 0})</span>
+        </button>
 
         <button
           type="button"
           onClick={() => onShare(report)}
           aria-label={`${t.shareLabel}: ${report.title}`}
-          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded border border-pearl-400 bg-white px-3 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
+          className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded border border-pearl-400 bg-white px-2.5 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
         >
           <Share2 className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
-          <span>{t.shareLabel}</span>
         </button>
       </div>
+
+      {/* Owner / SuperAdmin Edit & Delete Controls */}
+      {canManage && (
+        <div className="mt-2 border-t border-pearl-300 pt-2">
+          {confirmingDelete ? (
+            <div className="rounded border border-garnet-200 bg-garnet-50 p-2 text-xs text-velvet-900">
+              <p className="font-semibold text-garnet-800">{t.confirmDeleteReportPrompt}</p>
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    setDeleting(true);
+                    try {
+                      await onDeleteReport(report.id);
+                    } finally {
+                      setDeleting(false);
+                      setConfirmingDelete(false);
+                    }
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded bg-garnet-700 px-2.5 font-semibold text-white hover:bg-garnet-800 disabled:opacity-60"
+                >
+                  {deleting && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                  {t.confirmDeleteAction}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmingDelete(false)}
+                  className="min-h-[38px] rounded border border-pearl-400 bg-white px-2.5 font-semibold text-ink-700 hover:bg-pearl-200"
+                >
+                  {t.cancelAction}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onEditReport(report)}
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded border border-pearl-400 bg-white px-2.5 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
+              >
+                <Pencil className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
+                {t.editReportBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded border border-garnet-200 bg-garnet-50 px-2.5 text-xs font-semibold text-garnet-800 hover:bg-garnet-200/40"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.deleteReportBtn}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mt-2.5 border-t border-pearl-300 pt-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -499,6 +581,7 @@ export function MapReportsView({
   isPreviewMode,
   lang,
   clockTime,
+  user,
   isSuperAdmin,
   confirmedIds,
   focusedReportId,
@@ -506,6 +589,9 @@ export function MapReportsView({
   onUpdateStatus,
   onConfirmReport,
   onShareReport,
+  onOpenComments,
+  onEditReport,
+  onDeleteReport,
   onNotify,
   onOpenReportModal,
 }: MapReportsViewProps) {
@@ -773,7 +859,7 @@ export function MapReportsView({
 
             {positionedPins.map(({ report, displayLat, displayLng }) => (
               <Marker
-                key={`${report.id}-${report.status}-${report.confirmations}-${lang}`}
+                key={`${report.id}-${report.status}-${report.confirmations}-${report.title}-${lang}`}
                 position={[displayLat, displayLng]}
                 icon={createMarkerIcon(report.reportType, report.status)}
                 title={report.title}
@@ -786,12 +872,16 @@ export function MapReportsView({
                   <ReportPopupCard
                     report={report}
                     lang={lang}
+                    user={user}
                     isSuperAdmin={isSuperAdmin}
                     isConfirmed={confirmedIds.includes(report.id)}
                     updatingId={updatingId}
                     onStatusChange={handleStatusChange}
                     onConfirm={(id) => void onConfirmReport(id)}
                     onShare={onShareReport}
+                    onOpenComments={onOpenComments}
+                    onEditReport={onEditReport}
+                    onDeleteReport={onDeleteReport}
                   />
                 </Popup>
               </Marker>
@@ -978,6 +1068,17 @@ export function MapReportsView({
                             </span>
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => onOpenComments(report)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-pearl-400 bg-white px-2.5 text-xs font-semibold text-velvet-900 hover:bg-pearl-200/70"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5 text-brass-700" aria-hidden="true" />
+                          <span>{t.commentsLabel}</span>
+                          <span className="font-mono text-[11px] tabular-nums">
+                            ({report.commentCount ?? 0})
+                          </span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => onShareReport(report)}

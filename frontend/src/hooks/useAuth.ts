@@ -1,21 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ApiError,
+  changePasswordApi,
   fetchCurrentUser,
   getStoredAuthToken,
   loginAccount,
   registerAccount,
   setStoredAuthToken,
 } from '../api/client';
-import type { LoginPayload, RegisterPayload, User, UserRole } from '../types';
+import type { ChangePasswordPayload, LoginPayload, RegisterPayload, User, UserRole } from '../types';
 
 const AUTH_USER_KEY = 'ohrid-pulse:auth-user';
 const LOCAL_ACCOUNTS_KEY = 'ohrid-pulse:local-preview-accounts';
-
-// Matches backend SuperAdminSeeder defaults so offline preview mode mirrors production RBAC
-const DEFAULT_SUPERADMIN_EMAIL = 'admin@ohridpulse.mk';
-const DEFAULT_SUPERADMIN_PASSWORD = 'OhridAdmin!2026';
-const DEFAULT_SUPERADMIN_NAME = 'Ohrid Super Admin';
 
 interface LocalStoredAccount {
   id: number;
@@ -102,14 +98,22 @@ async function hashLocalPassword(email: string, password: string): Promise<strin
   return btoa(unescape(encodeURIComponent(input)));
 }
 
-async function ensureLocalSuperAdmin(accounts: LocalStoredAccount[]): Promise<LocalStoredAccount[]> {
-  const existing = accounts.find((acc) => acc.email === DEFAULT_SUPERADMIN_EMAIL);
+/**
+ * Dev-only offline preview SuperAdmin seeding so production bundles never embed admin credentials.
+ */
+async function ensureDevPreviewSuperAdmin(
+  accounts: LocalStoredAccount[],
+): Promise<LocalStoredAccount[]> {
+  if (!import.meta.env.DEV) {
+    return accounts;
+  }
+
+  const devEmail = 'admin@ohridpulse.mk';
+  const existing = accounts.find((acc) => acc.email === devEmail);
   if (existing) {
     if (existing.role !== 'SuperAdmin') {
       const updated = accounts.map((acc) =>
-        acc.email === DEFAULT_SUPERADMIN_EMAIL
-          ? { ...acc, role: 'SuperAdmin' as const }
-          : acc,
+        acc.email === devEmail ? { ...acc, role: 'SuperAdmin' as const } : acc,
       );
       writeLocalAccounts(updated);
       return updated;
@@ -117,14 +121,11 @@ async function ensureLocalSuperAdmin(accounts: LocalStoredAccount[]): Promise<Lo
     return accounts;
   }
 
-  const passwordHash = await hashLocalPassword(
-    DEFAULT_SUPERADMIN_EMAIL,
-    DEFAULT_SUPERADMIN_PASSWORD,
-  );
+  const passwordHash = await hashLocalPassword(devEmail, 'OhridAdmin!2026');
   const seeded: LocalStoredAccount = {
     id: 1,
-    displayName: DEFAULT_SUPERADMIN_NAME,
-    email: DEFAULT_SUPERADMIN_EMAIL,
+    displayName: 'Ohrid Super Admin',
+    email: devEmail,
     passwordHash,
     role: 'SuperAdmin',
     createdAt: new Date().toISOString(),
@@ -203,8 +204,7 @@ export function useAuth() {
         throw err;
       }
 
-      // Offline/preview fallback (always registers as Resident; SuperAdmin is pre-seeded)
-      const accounts = await ensureLocalSuperAdmin(readLocalAccounts());
+      const accounts = await ensureDevPreviewSuperAdmin(readLocalAccounts());
       if (accounts.some((acc) => acc.email === normalizedEmail)) {
         throw new Error('An account with this email address already exists.');
       }
@@ -252,8 +252,7 @@ export function useAuth() {
         throw err;
       }
 
-      // Offline/preview fallback with seeded SuperAdmin
-      const accounts = await ensureLocalSuperAdmin(readLocalAccounts());
+      const accounts = await ensureDevPreviewSuperAdmin(readLocalAccounts());
       const match = accounts.find((acc) => acc.email === normalizedEmail);
       const expectedHash = await hashLocalPassword(normalizedEmail, payload.password);
       if (!match || match.passwordHash !== expectedHash) {
@@ -275,6 +274,33 @@ export function useAuth() {
     }
   }, []);
 
+  const changePassword = useCallback(
+    async (payload: ChangePasswordPayload): Promise<void> => {
+      if (!user) {
+        throw new Error('Please sign in first.');
+      }
+
+      if (!isLocalSession) {
+        await changePasswordApi(payload);
+        return;
+      }
+
+      const accounts = await ensureDevPreviewSuperAdmin(readLocalAccounts());
+      const match = accounts.find((acc) => acc.email === user.email.toLowerCase());
+      const expectedCurrent = await hashLocalPassword(user.email, payload.currentPassword);
+      if (!match || match.passwordHash !== expectedCurrent) {
+        throw new Error('Current password is incorrect.');
+      }
+
+      const nextHash = await hashLocalPassword(user.email, payload.newPassword);
+      const updated = accounts.map((acc) =>
+        acc.email === user.email.toLowerCase() ? { ...acc, passwordHash: nextHash } : acc,
+      );
+      writeLocalAccounts(updated);
+    },
+    [user, isLocalSession],
+  );
+
   const logout = useCallback(() => {
     setStoredAuthToken(null);
     writeStoredUser(null);
@@ -290,6 +316,7 @@ export function useAuth() {
     isLocalSession,
     register,
     login,
+    changePassword,
     logout,
   };
 }

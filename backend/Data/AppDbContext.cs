@@ -8,6 +8,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<User> Users => Set<User>();
     public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
     public DbSet<Report> Reports => Set<Report>();
+    public DbSet<ReportComment> ReportComments => Set<ReportComment>();
+    public DbSet<ReportConfirmation> ReportConfirmations => Set<ReportConfirmation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -199,6 +201,75 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.HasIndex(e => e.UserId)
                 .HasDatabaseName("idx_reports_user_id");
+        });
+
+        modelBuilder.Entity<ReportComment>(entity =>
+        {
+            entity.ToTable("report_comments");
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Id)
+                .HasColumnName("id")
+                .UseIdentityByDefaultColumn();
+
+            entity.Property(e => e.ReportId)
+                .HasColumnName("report_id")
+                .IsRequired();
+
+            entity.Property(e => e.UserId)
+                .HasColumnName("user_id");
+
+            entity.Property(e => e.Body)
+                .HasColumnName("body")
+                .HasMaxLength(600)
+                .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamptz")
+                .HasDefaultValueSql("NOW()")
+                .IsRequired();
+
+            entity.HasOne(e => e.Report)
+                .WithMany(r => r.Comments)
+                .HasForeignKey(e => e.ReportId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasIndex(e => new { e.ReportId, e.CreatedAt })
+                .HasDatabaseName("idx_report_comments_rid");
+        });
+
+        modelBuilder.Entity<ReportConfirmation>(entity =>
+        {
+            entity.ToTable("report_confirmations");
+            entity.HasKey(e => new { e.ReportId, e.UserId });
+
+            entity.Property(e => e.ReportId)
+                .HasColumnName("report_id");
+
+            entity.Property(e => e.UserId)
+                .HasColumnName("user_id");
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .HasColumnType("timestamptz")
+                .HasDefaultValueSql("NOW()")
+                .IsRequired();
+
+            entity.HasOne(e => e.Report)
+                .WithMany(r => r.ConfirmationRecords)
+                .HasForeignKey(e => e.ReportId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
