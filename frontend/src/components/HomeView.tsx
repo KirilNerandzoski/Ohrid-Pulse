@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  MessageSquare,
   PhoneCall,
   Plus,
   Share2,
@@ -464,10 +465,18 @@ export function HomeView({
                     </p>
                   )}
 
-                  {(report.confirmations ?? 1) > 1 && (
-                    <p className="mt-1.5 font-mono text-[11px] font-semibold text-brass-700">
-                      {t.confirmationsCount(report.confirmations)}
-                    </p>
+                  {((report.confirmations ?? 1) > 1 || (report.commentCount ?? 0) > 0) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[11px] font-semibold text-brass-700 tabular-nums">
+                      {(report.confirmations ?? 1) > 1 && (
+                        <span>{t.confirmationsCount(report.confirmations)}</span>
+                      )}
+                      {(report.commentCount ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <MessageSquare className="h-3 w-3" aria-hidden="true" />
+                          {t.commentsLabel} ({report.commentCount})
+                        </span>
+                      )}
+                    </div>
                   )}
                 </button>
               ))}

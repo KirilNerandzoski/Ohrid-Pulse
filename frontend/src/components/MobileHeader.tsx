@@ -82,10 +82,20 @@ export function MobileHeader({
             <span>{clockTime}</span>
           </div>
 
+          {/* Single 44×44 language switch on <640px prevents 375px MK wordmark clipping */}
+          <button
+            type="button"
+            onClick={() => onToggleLang(lang === 'en' ? 'mk' : 'en')}
+            aria-label={t.langAria}
+            className="inline-flex h-11 w-11 items-center justify-center rounded border border-white/20 bg-velvet-950/50 text-xs font-bold text-brass-300 transition-colors hover:bg-white/10 hover:text-white sm:hidden"
+          >
+            {lang === 'en' ? 'МК' : 'EN'}
+          </button>
+
           <div
             role="group"
             aria-label={t.langAria}
-            className="inline-flex h-11 items-center rounded border border-white/15 bg-velvet-950/50 p-0.5"
+            className="hidden h-11 items-center rounded border border-white/15 bg-velvet-950/50 p-0.5 sm:inline-flex"
           >
             <button
               type="button"

@@ -4,6 +4,26 @@ All notable updates to **Ohrid Pulse** are documented here.
 
 ---
 
+## [v1.8.0] — Pearl Ivory Report Detail Sheet, Transit Delay Digest, My Reports & Offline Outbox (2027-01-01)
+
+Completes every architectural and UX upgrade from the dual-agent Impeccable v1.7 critique while strictly preserving Ohrid Pulse's quiet *Pearl & Velvet* civic identity:
+
+- **Pearl Ivory Report Detail Sheet (`ReportDetailSheet.tsx`, `MapReportsView.tsx`):**
+  - Replaced cramped `269px` Leaflet popups with a spacious Pearl Ivory side sheet (desktop `384px`) / bottom sheet (mobile `78dvh`) uniting photos, `+1 Still active`, `Call Vodovod/EVN`, `Share`, owner/SuperAdmin `Edit`/`Delete`, SuperAdmin status selector (with quiet `"Status is updated by city admin"` footnote for citizens), and inline chronological `Community Updates` comments.
+  - Works identically for both pinned and unpinned reports (fixing unpinned edit/delete parity), keeps `<Marker key={report.id}>` stable so updates never slam details shut, and tapping empty map space dismisses an open sheet without triggering an accidental Quick Pin.
+  - Upgraded comment deletion to a `44×44px` target with inline `Confirm / Cancel`, and added a real `Retry` state on failed live comment fetches.
+- **Live Transit Delay Digest (`TransitView.tsx`):**
+  - Added a calm 1-line Cobalt digest strip at the top of `Bus Timetables` whenever active delays exist, with one-tap `Jump to route →` (plus desktop `/` shortcut to focus bilingual search).
+- **`"My Reports"` Quick Filter & Home Update Counts (`MapReportsView.tsx`, `HomeView.tsx`):**
+  - Signed-in users get a `My reports` (`Мои пријави`) filter chip on Map & List; Home's Neighborhood Register now displays `Updates (N)` counts alongside confirmations.
+- **Offline Lakeside Report Outbox (`useReports.ts`, `App.tsx`):**
+  - Reports and delays submitted while `!navigator.onLine` (e.g. St. Naum / Pestani dead zones) queue safely in `localStorage` and auto-submit on `'online'` with a confirmation toast.
+- **A11y, Localization & Draft Hardening (`useDialogA11y.ts`, `errors.ts`, `time.ts`, `EditReportModal.tsx`, `ChangePasswordModal.tsx`, `ReportModal.tsx`, `MobileHeader.tsx`, `SidebarRail.tsx`):**
+  - Added shared `useDialogA11y` focus trap/restore + sticky footers to `EditReportModal` (with discard guard + photo remove/replace) and `ChangePasswordModal` (with show/hide password toggles + `aria-invalid`).
+  - Fixed Macedonian relative timestamps (`пред X мин` / `ч` / `д`), added `localizeError(err, lang)` for all API/network error toasts, persisted `ReportModal` drafts to `sessionStorage`, switched `<640px` `MobileHeader` language toggle to a single `44×44px` button so `Охрид Пулс` never truncates at `375px`, removed the redundant online Guest top banner, and added desktop shortcuts (`1`/`2`/`3` tabs, `n` new report).
+
+---
+
 ## [v1.7.0] — Community Comments, Moderation, Confirmation Deduping & CI (2027-01-01)
 
 Completes the full local civic feature set and production hardening ahead of Render hosting:

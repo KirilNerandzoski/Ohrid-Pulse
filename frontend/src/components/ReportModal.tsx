@@ -26,6 +26,45 @@ import {
   OHRID_NEIGHBORHOODS,
   REPORT_TYPE_META,
 } from '../utils/categories';
+import { localizeError } from '../utils/errors';
+
+const REPORT_DRAFT_KEY = 'ohrid-pulse:report-draft';
+
+interface SavedDraft {
+  reportType: ReportType;
+  category: string;
+  title: string;
+  description: string;
+  routeId: string;
+}
+
+function readReportDraft(): SavedDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(REPORT_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedDraft>;
+    if (parsed && (parsed.title || parsed.description)) {
+      return {
+        reportType: parsed.reportType ?? 'Issue',
+        category: parsed.category ?? CATEGORIES_BY_TYPE.Issue[0],
+        title: parsed.title ?? '',
+        description: parsed.description ?? '',
+        routeId: parsed.routeId ?? '',
+      };
+    }
+  } catch {
+    // Ignore storage read failures
+  }
+  return null;
+}
+
+function clearReportDraft(): void {
+  try {
+    window.sessionStorage.removeItem(REPORT_DRAFT_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+}
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -147,16 +186,17 @@ export function ReportModal({
   useEffect(() => {
     if (!isOpen) return;
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
-    setReportType('Issue');
-    setCategory(CATEGORIES_BY_TYPE.Issue[0]);
-    setTitle('');
-    setDescription('');
+    const draft = readReportDraft();
+    setReportType(draft?.reportType ?? 'Issue');
+    setCategory(draft?.category ?? CATEGORIES_BY_TYPE.Issue[0]);
+    setTitle(draft?.title ?? '');
+    setDescription(draft?.description ?? '');
     setShowPhotoSection(false);
     setShowUrlFallback(false);
     setPhotoUrl('');
     setPhotoSizeKb(null);
     setProcessingPhoto(false);
-    setRouteId('');
+    setRouteId(draft?.routeId ?? '');
     setCoords(initialCoords ?? null);
     setGeoError(null);
     setTitleError(null);
@@ -172,6 +212,21 @@ export function ReportModal({
       previouslyFocusedRef.current?.focus();
     };
   }, [isOpen, initialCoords]);
+
+  // Persist typed draft to sessionStorage so refresh/app-switch never loses citizen input
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      if (title.trim() || description.trim()) {
+        const draft: SavedDraft = { reportType, category, title, description, routeId };
+        window.sessionStorage.setItem(REPORT_DRAFT_KEY, JSON.stringify(draft));
+      } else {
+        window.sessionStorage.removeItem(REPORT_DRAFT_KEY);
+      }
+    } catch {
+      // Ignore storage failures
+    }
+  }, [isOpen, reportType, category, title, description, routeId]);
 
   const requestClose = useCallback(() => {
     if (submitting || processingPhoto) return;
@@ -325,9 +380,10 @@ export function ReportModal({
         routeId: reportType === 'BusDelay' && routeId ? Number(routeId) : null,
         photoUrl: trimmedPhoto || null,
       });
+      clearReportDraft();
       onClose();
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t.submitFailedFallback);
+      setSubmitError(localizeError(err, lang));
     } finally {
       setSubmitting(false);
     }
@@ -386,7 +442,10 @@ export function ReportModal({
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  clearReportDraft();
+                  onClose();
+                }}
                 className="min-h-[40px] rounded bg-garnet-700 px-3 font-semibold text-white hover:bg-garnet-800"
               >
                 {t.discardDraft}

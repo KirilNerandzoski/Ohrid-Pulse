@@ -19,6 +19,32 @@ import type {
 } from '../types';
 
 const CONFIRMED_STORAGE_PREFIX = 'ohrid-pulse:confirmed-reports:';
+const OUTBOX_STORAGE_KEY = 'ohrid-pulse:offline-outbox';
+
+interface QueuedReportEntry {
+  id: string;
+  payload: CreateReportPayload;
+  queuedAt: string;
+}
+
+function readOutbox(): QueuedReportEntry[] {
+  try {
+    const raw = window.localStorage.getItem(OUTBOX_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as QueuedReportEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOutbox(items: QueuedReportEntry[]): void {
+  try {
+    window.localStorage.setItem(OUTBOX_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage failures
+  }
+}
 
 function readConfirmedIds(userId: number | null): number[] {
   if (!userId) return [];
@@ -51,6 +77,7 @@ export function useReports(
   const [error, setError] = useState<string | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [confirmedIds, setConfirmedIds] = useState<number[]>(() => readConfirmedIds(userId));
+  const [queuedCount, setQueuedCount] = useState<number>(() => readOutbox().length);
   const previewInitializedRef = useRef(false);
 
   useEffect(() => {
@@ -110,8 +137,53 @@ export function useReports(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeFilter, statusFilter]);
 
+  const flushOutbox = useCallback(async (): Promise<number> => {
+    const pending = readOutbox();
+    if (pending.length === 0 || !navigator.onLine || isPreviewMode) {
+      return 0;
+    }
+
+    const remaining: QueuedReportEntry[] = [];
+    let synced = 0;
+
+    for (const item of pending) {
+      try {
+        const created = await createReport(item.payload);
+        setReports((prev) => [created, ...prev]);
+        synced += 1;
+      } catch (err) {
+        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+          // Drop permanently invalid/unauthorized queued item instead of looping forever
+          continue;
+        }
+        remaining.push(item);
+      }
+    }
+
+    writeOutbox(remaining);
+    setQueuedCount(remaining.length);
+    return synced;
+  }, [isPreviewMode]);
+
   const addReport = useCallback(
-    async (payload: CreateReportPayload, author?: User | null): Promise<Report> => {
+    async (
+      payload: CreateReportPayload,
+      author?: User | null,
+    ): Promise<{ report: Report | null; queuedOffline: boolean }> => {
+      // Genuine zero-signal lakeside offline queue (St. Naum / Pestani)
+      if (!navigator.onLine) {
+        const current = readOutbox();
+        const entry: QueuedReportEntry = {
+          id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          payload,
+          queuedAt: new Date().toISOString(),
+        };
+        const next = [...current, entry];
+        writeOutbox(next);
+        setQueuedCount(next.length);
+        return { report: null, queuedOffline: true };
+      }
+
       if (isPreviewMode) {
         const matchedRoute = payload.routeId
           ? getPreviewRoutes('All').find((r) => r.id === payload.routeId) ?? null
@@ -143,12 +215,12 @@ export function useReports(
           createdAt: new Date().toISOString(),
         };
         setReports((prev) => [localReport, ...prev]);
-        return localReport;
+        return { report: localReport, queuedOffline: false };
       }
 
       const created = await createReport(payload);
       setReports((prev) => [created, ...prev]);
-      return created;
+      return { report: created, queuedOffline: false };
     },
     [isPreviewMode],
   );
@@ -268,7 +340,9 @@ export function useReports(
     error,
     isPreviewMode,
     confirmedIds,
+    queuedCount,
     refresh: () => load({ background: true }),
+    flushOutbox,
     addReport,
     editReport,
     removeReport,

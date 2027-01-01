@@ -85,6 +85,9 @@ export const TRANSLATIONS = {
     weekendNoticeBadge: 'Sun / Holiday schedule note',
     activeDelayOnRoute: 'Active rider alert on this route',
     viewDelayDetails: 'Inspect',
+    delayDigestCount: (n: number) =>
+      n === 1 ? '1 active bus delay right now' : `${n} active bus delays right now`,
+    jumpToRoute: 'Jump to route',
 
     // Map & Reports
     filterAll: 'All',
@@ -94,6 +97,24 @@ export const TRANSLATIONS = {
     filterReportsAria: 'Filter reports by type',
     hideResolved: 'Open only',
     showAllStatuses: 'All statuses',
+    myReportsFilter: 'My reports',
+    allReportsFilter: 'All residents',
+    detailSheetTitle: 'Report Details',
+    managedByAdminNote: 'Status is updated by city admin',
+    confirmDeleteCommentPrompt: 'Delete this comment?',
+    commentsLoadError: 'Could not load updates right now.',
+    queuedOfflineBanner: (n: number) =>
+      n === 1
+        ? '1 report queued offline — will send when signal returns'
+        : `${n} reports queued offline — will send when signal returns`,
+    toastQueuedOffline: 'Saved offline — will send automatically when signal returns.',
+    toastOutboxSynced: (n: number) =>
+      n === 1 ? '1 queued report sent to Ohrid Pulse.' : `${n} queued reports sent to Ohrid Pulse.`,
+    errUnauthorized: 'Please sign in to continue.',
+    errForbidden: 'You do not have permission for this action.',
+    errRateLimited: 'Too many requests — please wait a moment and try again.',
+    errServer: 'Server error — please try again shortly.',
+    errNetwork: 'Connection unavailable right now. Please try again.',
     locateMeAria: 'Center map on my location',
     pinHereHint: 'Tap map to pin',
     listLabel: 'List',
@@ -367,6 +388,9 @@ export const TRANSLATIONS = {
     weekendNoticeBadge: 'Недела / Празници',
     activeDelayOnRoute: 'Активно известување од патници',
     viewDelayDetails: 'Детали',
+    delayDigestCount: (n: number) =>
+      n === 1 ? '1 активно доцнење на автобус' : `${n} активни доцнења на автобуси`,
+    jumpToRoute: 'Оди на линија',
 
     // Map & Reports
     filterAll: 'Сите',
@@ -376,6 +400,24 @@ export const TRANSLATIONS = {
     filterReportsAria: 'Филтрирај пријави по тип',
     hideResolved: 'Само активни',
     showAllStatuses: 'Сите статуси',
+    myReportsFilter: 'Мои пријави',
+    allReportsFilter: 'Сите граѓани',
+    detailSheetTitle: 'Детали за пријавата',
+    managedByAdminNote: 'Статусот го ажурира градски админ',
+    confirmDeleteCommentPrompt: 'Да се избрише коментарот?',
+    commentsLoadError: 'Коментарите не можеа да се вчитаат.',
+    queuedOfflineBanner: (n: number) =>
+      n === 1
+        ? '1 пријава чека сигнал — ќе се испрати автоматски'
+        : `${n} пријави чекаат сигнал — ќе се испратат автоматски`,
+    toastQueuedOffline: 'Зачувано офлајн — ќе се испрати штом се врати сигналот.',
+    toastOutboxSynced: (n: number) =>
+      n === 1 ? '1 зачувана пријава е испратена.' : `${n} зачувани пријави се испратени.`,
+    errUnauthorized: 'Најавете се за да продолжите.',
+    errForbidden: 'Немате дозвола за оваа акција.',
+    errRateLimited: 'Премногу барања — почекајте момент и обидете се повторно.',
+    errServer: 'Серверска грешка — обидете се повторно.',
+    errNetwork: 'Нема интернет врска во моментов. Обидете се повторно.',
     locateMeAria: 'Центрирај на мојата локација',
     pinHereHint: 'Кликни мапа',
     listLabel: 'Листа',

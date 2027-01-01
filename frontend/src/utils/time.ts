@@ -214,17 +214,17 @@ export function formatRelativeTime(isoString: string, lang: Language = 'en'): st
 
   const diffMinutes = Math.floor(diffSeconds / 60);
   if (diffMinutes < 60) {
-    return lang === 'mk' ? `пред ${diffMinutes}м` : `${diffMinutes}m ago`;
+    return lang === 'mk' ? `пред ${diffMinutes} мин` : `${diffMinutes}m ago`;
   }
 
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return lang === 'mk' ? `пред ${diffHours}ч` : `${diffHours}h ago`;
+    return lang === 'mk' ? `пред ${diffHours} ч` : `${diffHours}h ago`;
   }
 
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 7) {
-    return lang === 'mk' ? `пред ${diffDays}д` : `${diffDays}d ago`;
+    return lang === 'mk' ? `пред ${diffDays} д` : `${diffDays}d ago`;
   }
 
   return new Intl.DateTimeFormat(lang === 'mk' ? 'mk-MK' : 'en-GB', {

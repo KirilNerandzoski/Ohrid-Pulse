@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Lock, RefreshCw, RotateCcw, WifiOff, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  CloudUpload,
+  RefreshCw,
+  RotateCcw,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import { ApiError } from './api/client';
 import { AuthModal } from './components/AuthModal';
 import { BottomNav } from './components/BottomNav';
@@ -10,7 +18,6 @@ import { EditReportModal } from './components/EditReportModal';
 import { HomeView } from './components/HomeView';
 import { MapReportsView } from './components/MapReportsView';
 import { MobileHeader } from './components/MobileHeader';
-import { ReportCommentsModal } from './components/ReportCommentsModal';
 import { ReportModal } from './components/ReportModal';
 import { SidebarRail } from './components/SidebarRail';
 import { TransitView } from './components/TransitView';
@@ -34,6 +41,7 @@ import type {
   UpdateReportPayload,
 } from './types';
 import { getStatusLabel } from './utils/categories';
+import { localizeError } from './utils/errors';
 import { getCurrentSkopjeSeason } from './utils/time';
 
 const LANG_STORAGE_KEY = 'ohrid-pulse:lang';
@@ -86,6 +94,7 @@ function clearDeepLinkParams(): void {
 
 interface ToastState {
   message: string;
+  variant?: 'default' | 'error';
   durationMs: number;
   undo?: { reportId: number; previousStatus: ReportStatus };
 }
@@ -111,7 +120,6 @@ export default function App() {
     lng: number;
   } | null>(null);
   const [delayRoute, setDelayRoute] = useState<BusRoute | null>(null);
-  const [commentsReport, setCommentsReport] = useState<Report | null>(null);
   const [editingReport, setEditingReport] = useState<Report | null>(null);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -162,7 +170,9 @@ export default function App() {
     error: reportsError,
     isPreviewMode: reportsPreview,
     confirmedIds,
+    queuedCount,
     refresh: refreshReports,
+    flushOutbox,
     addReport,
     editReport,
     removeReport,
@@ -201,6 +211,24 @@ export default function App() {
     clearToastTimer();
     setToast(null);
   }, [clearToastTimer]);
+
+  // Automatically sync queued offline reports when lakeside connectivity returns
+  useEffect(() => {
+    const syncWhenOnline = () => {
+      if (!isAuthenticated) return;
+      void flushOutbox().then((synced) => {
+        if (synced > 0) {
+          showToast({ message: t.toastOutboxSynced(synced) }, 4500);
+        }
+      });
+    };
+
+    window.addEventListener('online', syncWhenOnline);
+    if (navigator.onLine && queuedCount > 0 && isAuthenticated) {
+      syncWhenOnline();
+    }
+    return () => window.removeEventListener('online', syncWhenOnline);
+  }, [flushOutbox, queuedCount, isAuthenticated, showToast, t]);
 
   // Notify if an initial deep-link ID does not exist after data finishes loading
   useEffect(() => {
@@ -244,6 +272,52 @@ export default function App() {
     [isAuthenticated, openAuthModal],
   );
 
+  const handleOpenReportModal = useCallback(
+    (coords?: { lat: number; lng: number }) => {
+      requireAuth(t.authReasonReport, () => {
+        setReportModalCoords(coords ?? null);
+        setReportModalOpen(true);
+      });
+    },
+    [requireAuth, t.authReasonReport],
+  );
+
+  // Subtle non-intrusive desktop keyboard shortcuts (1/2/3 tabs, n new report)
+  useEffect(() => {
+    const anyModalOpen =
+      reportModalOpen ||
+      Boolean(delayRoute) ||
+      Boolean(editingReport) ||
+      changePasswordOpen ||
+      authModalOpen ||
+      aboutOpen;
+    if (anyModalOpen) return;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === '1') setActiveTab('home');
+      else if (e.key === '2') setActiveTab('transit');
+      else if (e.key === '3') setActiveTab('map');
+      else if (e.key === 'n') {
+        e.preventDefault();
+        handleOpenReportModal();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [
+    reportModalOpen,
+    delayRoute,
+    editingReport,
+    changePasswordOpen,
+    authModalOpen,
+    aboutOpen,
+    handleOpenReportModal,
+  ]);
+
   const handleLogin = useCallback(
     async (payload: LoginPayload) => {
       const signedInUser = await login(payload);
@@ -274,6 +348,8 @@ export default function App() {
     logout();
     setReportModalOpen(false);
     setDelayRoute(null);
+    setEditingReport(null);
+    setChangePasswordOpen(false);
     showToast({ message: t.toastSignedOut }, 3500);
   }, [logout, showToast, t.toastSignedOut]);
 
@@ -356,7 +432,9 @@ export default function App() {
               showToast({ message: t.toastConfirmed }, 3200);
             }
           } catch (err) {
-            handleUnauthorizedError(err, t.authReasonConfirm);
+            if (!handleUnauthorizedError(err, t.authReasonConfirm)) {
+              showToast({ message: localizeError(err, lang), variant: 'error' }, 4500);
+            }
           }
         })();
       });
@@ -368,6 +446,7 @@ export default function App() {
       t.authReasonConfirm,
       t.toastConfirmed,
       handleUnauthorizedError,
+      lang,
     ],
   );
 
@@ -392,16 +471,6 @@ export default function App() {
     setActiveTab('transit');
   }, []);
 
-  const handleOpenReportModal = useCallback(
-    (coords?: { lat: number; lng: number }) => {
-      requireAuth(t.authReasonReport, () => {
-        setReportModalCoords(coords ?? null);
-        setReportModalOpen(true);
-      });
-    },
-    [requireAuth, t.authReasonReport],
-  );
-
   const handleOpenDelayModal = useCallback(
     (route: BusRoute) => {
       requireAuth(t.authReasonDelay, () => {
@@ -414,14 +483,17 @@ export default function App() {
   const handleCreateReport = useCallback(
     async (payload: CreateReportPayload) => {
       try {
-        const created = await addReport(payload, user);
+        const result = await addReport(payload, user);
+        if (result.queuedOffline) {
+          showToast({ message: t.toastQueuedOffline }, 5000);
+          return;
+        }
         showToast({ message: t.toastReportCreated });
-        if (created.lat !== null && created.lng !== null) {
-          setFocusedReportId(created.id);
+        if (result.report && result.report.lat !== null && result.report.lng !== null) {
+          setFocusedReportId(result.report.id);
           setActiveTab('map');
         }
       } catch (err) {
-        // Keep ReportModal mounted underneath AuthModal so user's draft is preserved
         if (handleUnauthorizedError(err, t.authReasonReport)) {
           throw new Error(t.authReasonReport);
         }
@@ -432,6 +504,7 @@ export default function App() {
       addReport,
       user,
       showToast,
+      t.toastQueuedOffline,
       t.toastReportCreated,
       t.authReasonReport,
       handleUnauthorizedError,
@@ -441,10 +514,11 @@ export default function App() {
   const handleCreateDelay = useCallback(
     async (payload: CreateReportPayload) => {
       try {
-        await addReport(payload, user);
-        showToast({ message: t.toastDelayCreated });
+        const result = await addReport(payload, user);
+        showToast({
+          message: result.queuedOffline ? t.toastQueuedOffline : t.toastDelayCreated,
+        });
       } catch (err) {
-        // Keep DelayReportModal mounted underneath AuthModal so rider notes are preserved
         if (handleUnauthorizedError(err, t.authReasonDelay)) {
           throw new Error(t.authReasonDelay);
         }
@@ -455,6 +529,7 @@ export default function App() {
       addReport,
       user,
       showToast,
+      t.toastQueuedOffline,
       t.toastDelayCreated,
       t.authReasonDelay,
       handleUnauthorizedError,
@@ -471,12 +546,26 @@ export default function App() {
 
   const handleDeleteReport = useCallback(
     async (id: number) => {
-      await removeReport(id);
-      if (commentsReport?.id === id) setCommentsReport(null);
-      if (editingReport?.id === id) setEditingReport(null);
-      showToast({ message: t.toastReportDeleted }, 3200);
+      try {
+        await removeReport(id);
+        if (editingReport?.id === id) setEditingReport(null);
+        showToast({ message: t.toastReportDeleted }, 3200);
+      } catch (err) {
+        if (!handleUnauthorizedError(err, t.authReasonReport)) {
+          showToast({ message: localizeError(err, lang), variant: 'error' }, 4500);
+        }
+        throw err;
+      }
     },
-    [removeReport, commentsReport?.id, editingReport?.id, showToast, t.toastReportDeleted],
+    [
+      removeReport,
+      editingReport?.id,
+      showToast,
+      t.toastReportDeleted,
+      t.authReasonReport,
+      handleUnauthorizedError,
+      lang,
+    ],
   );
 
   const handleChangePassword = useCallback(
@@ -494,7 +583,7 @@ export default function App() {
         return;
       }
       if (!isSuperAdmin) {
-        showToast({ message: t.toastSuperAdminOnly }, 4000);
+        showToast({ message: t.toastSuperAdminOnly, variant: 'error' }, 4000);
         return;
       }
       try {
@@ -508,10 +597,12 @@ export default function App() {
         );
       } catch (err) {
         if (err instanceof ApiError && err.status === 403) {
-          showToast({ message: t.toastSuperAdminOnly }, 4000);
+          showToast({ message: t.toastSuperAdminOnly, variant: 'error' }, 4000);
           return;
         }
-        handleUnauthorizedError(err, t.authReasonStatus);
+        if (!handleUnauthorizedError(err, t.authReasonStatus)) {
+          showToast({ message: localizeError(err, lang), variant: 'error' }, 4500);
+        }
       }
     },
     [
@@ -534,7 +625,9 @@ export default function App() {
       await changeStatus(reportId, previousStatus);
       showToast({ message: t.toastUndone }, 2800);
     } catch (err) {
-      handleUnauthorizedError(err, t.authReasonStatus);
+      if (!handleUnauthorizedError(err, t.authReasonStatus)) {
+        showToast({ message: localizeError(err, lang), variant: 'error' }, 4500);
+      }
     }
   }, [
     toast,
@@ -545,6 +638,7 @@ export default function App() {
     t.toastUndone,
     t.authReasonStatus,
     handleUnauthorizedError,
+    lang,
   ]);
 
   const activeReportCount = useMemo(
@@ -557,7 +651,7 @@ export default function App() {
   );
   const isPreviewMode = routesPreview || reportsPreview;
   const isRefreshing = routesRefreshing || reportsRefreshing;
-  const hasOfflineNotice = Boolean(offlineCacheTime || isPreviewMode);
+  const hasSystemStrip = Boolean(offlineCacheTime || isPreviewMode || queuedCount > 0);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-pearl-100 text-velvet-900 lg:flex-row">
@@ -599,47 +693,34 @@ export default function App() {
 
       {/* Main Luminous Pearl-Ivory Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* System Notice Strip: always prioritize Offline/Sample disclosure; show Guest hint when online */}
-        {apiErrors.length === 0 && (hasOfflineNotice || !isAuthenticated) && (
+        {/* System Strip: strictly reserved for Offline Outbox, Cached Schedules, or Sample Preview */}
+        {apiErrors.length === 0 && hasSystemStrip && (
           <div className="shrink-0 border-b border-pearl-300 bg-pearl-100 px-4 py-1 text-xs text-ink-600 lg:px-12">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium">
-                {offlineCacheTime ? (
+                {queuedCount > 0 ? (
+                  <>
+                    <CloudUpload className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
+                    <span className="truncate">{t.queuedOfflineBanner(queuedCount)}</span>
+                  </>
+                ) : offlineCacheTime ? (
                   <>
                     <WifiOff className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
                     <span className="truncate">{t.cachedOfflineNotice(offlineCacheTime)}</span>
                   </>
-                ) : isPreviewMode ? (
-                  <span className="truncate">{t.previewNotice}</span>
                 ) : (
-                  <>
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-brass-700" aria-hidden="true" />
-                    <span className="truncate">{t.guestBannerHint}</span>
-                  </>
+                  <span className="truncate">{t.previewNotice}</span>
                 )}
               </span>
 
-              <div className="flex shrink-0 items-center gap-3">
-                {!isAuthenticated && (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('register')}
-                    className="inline-flex min-h-[40px] shrink-0 items-center font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
-                  >
-                    {t.createAccount}
-                  </button>
-                )}
-                {hasOfflineNotice && (
-                  <button
-                    type="button"
-                    onClick={handleRefreshAll}
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
-                  >
-                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                    {t.reconnect}
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={handleRefreshAll}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-velvet-900 underline decoration-brass-500 hover:text-brass-800"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                {t.reconnect}
+              </button>
             </div>
           </div>
         )}
@@ -742,9 +823,10 @@ export default function App() {
               onUpdateStatus={handleUpdateStatus}
               onConfirmReport={handleConfirmReport}
               onShareReport={handleShareReport}
-              onOpenComments={(report) => setCommentsReport(report)}
               onEditReport={(report) => setEditingReport(report)}
               onDeleteReport={handleDeleteReport}
+              onRequireAuthForComment={() => openAuthModal('login', t.authReasonComment)}
+              onCommentCountDelta={adjustCommentCount}
               onNotify={(message) => showToast({ message }, 4000)}
               onOpenReportModal={handleOpenReportModal}
             />
@@ -774,17 +856,6 @@ export default function App() {
         lang={lang}
         onClose={() => setDelayRoute(null)}
         onSubmit={handleCreateDelay}
-      />
-
-      <ReportCommentsModal
-        report={commentsReport}
-        lang={lang}
-        isPreviewMode={isPreviewMode}
-        user={user}
-        onClose={() => setCommentsReport(null)}
-        onRequireAuth={() => openAuthModal('login', t.authReasonComment)}
-        onCommentCountDelta={adjustCommentCount}
-        onNotify={(message) => showToast({ message }, 3200)}
       />
 
       <EditReportModal
@@ -823,21 +894,29 @@ export default function App() {
 
       {toast && (
         <div
-          role="status"
-          aria-live="polite"
+          role={toast.variant === 'error' ? 'alert' : 'status'}
+          aria-live={toast.variant === 'error' ? 'assertive' : 'polite'}
           onMouseEnter={clearToastTimer}
           onMouseLeave={() => scheduleToastDismiss(toast.durationMs)}
           onFocus={clearToastTimer}
           onBlur={() => scheduleToastDismiss(toast.durationMs)}
-          className="fixed left-1/2 top-16 z-[1100] flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded border border-brass-500/70 bg-velvet-900 py-1.5 pl-3.5 pr-1.5 text-xs font-semibold text-pearl-100 shadow-xl lg:bottom-6 lg:top-auto"
+          className={`fixed left-1/2 top-16 z-[1100] flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded border py-1.5 pl-3.5 pr-1.5 text-xs font-semibold shadow-xl lg:bottom-6 lg:top-auto ${
+            toast.variant === 'error'
+              ? 'border-garnet-200 bg-garnet-800 text-white'
+              : 'border-brass-500/70 bg-velvet-900 text-pearl-100'
+          }`}
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-brass-400" aria-hidden="true" />
+          {toast.variant === 'error' ? (
+            <AlertCircle className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-brass-400" aria-hidden="true" />
+          )}
           <span className="truncate">{toast.message}</span>
           {toast.undo && (
             <button
               type="button"
               onClick={handleUndoStatus}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded bg-white/15 px-2.5 text-xs font-semibold text-white hover:bg-white/25"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {t.undo}
@@ -847,9 +926,9 @@ export default function App() {
             type="button"
             onClick={dismissToast}
             aria-label={t.dismissNotification}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-velvet-mist hover:bg-white/10 hover:text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-velvet-mist hover:bg-white/10 hover:text-white"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}

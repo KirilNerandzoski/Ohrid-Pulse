@@ -101,6 +101,44 @@ export function TransitView({
   );
 
   const isSunday = isSundayInSkopje();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Desktop `/` shortcut focuses the bilingual corridor search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Live Transit Delay Digest: collect active delays across current routes
+  const activeDelayEntries = useMemo(() => {
+    const entries: { route: BusRoute; delay: Report }[] = [];
+    for (const r of routes) {
+      const delays = findActiveDelaysForRoute(r, localizedReports);
+      if (delays.length > 0) {
+        entries.push({ route: r, delay: delays[0] });
+      }
+    }
+    return entries;
+  }, [routes, localizedReports]);
+
+  const jumpToDelayedRoute = (route: BusRoute) => {
+    setDirection(isOutboundFromOhrid(route) ? 'outbound' : 'return');
+    setQuery('');
+    setExpandedIds((prev) => ({ ...prev, [route.id]: true }));
+    window.setTimeout(() => {
+      routeRefs.current[route.id]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 80);
+  };
 
   useEffect(() => {
     if (!focusedRouteId) return;
@@ -257,6 +295,30 @@ export function TransitView({
         </div>
       </div>
 
+      {/* Live Transit Delay Digest Strip */}
+      {!loading && activeDelayEntries.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-cobalt-200 bg-cobalt-50 px-4 py-2.5 text-xs text-cobalt-800">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-[0.06em]">
+              <span className="h-2 w-2 rounded-[2px] bg-cobalt-700" aria-hidden="true" />
+              {t.delayDigestCount(activeDelayEntries.length)}
+            </span>
+            <span className="text-cobalt-800/90">
+              · {localizePlaceName(activeDelayEntries[0].route.origin, lang)} →{' '}
+              {localizePlaceName(activeDelayEntries[0].route.destination, lang)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => jumpToDelayedRoute(activeDelayEntries[0].route)}
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-bold text-cobalt-800 underline decoration-cobalt-700/60 underline-offset-4 hover:text-velvet-900"
+          >
+            <span>{t.jumpToRoute}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Bilingual Destination / Stop Search (matches Latin & Cyrillic) */}
       <div className="relative max-w-md">
         <Search
@@ -264,6 +326,7 @@ export function TransitView({
           aria-hidden="true"
         />
         <input
+          ref={searchInputRef}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
